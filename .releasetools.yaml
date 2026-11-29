@@ -17,6 +17,7 @@ release:
   # checks: the one that must be green on the release commit
   publish: release.yml
   trigger: tag
+  tagging: manual
   # registry: a URL answering 404 for a version nobody has released,
   #           with {version} where the version goes
 
