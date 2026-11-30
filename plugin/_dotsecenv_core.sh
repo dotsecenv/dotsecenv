@@ -193,6 +193,14 @@ _dotsecenv_has_tty() {
     [[ -t 0 ]]
 }
 
+# True when the plugin may load .secenv files on its own: an interactive shell
+# with a terminal on stdin. Headless shells (editors, scripts, coding agents,
+# `zsh -i -c` environment probes) load nothing and print nothing.
+# See dotsecenv/plugin#29.
+_dotsecenv_autoload_allowed() {
+    [[ $- == *i* ]] && _dotsecenv_has_tty
+}
+
 # Prompt user for trust decision, showing the .secenv first
 # Optional second arg replaces the default "found .secenv" lead line
 # Returns 0 if should load, 1 if should not load

@@ -397,7 +397,9 @@ Run `dotsecenv secret reload` to load it by hand.
   </Step>
 </Steps>
 
-The prompt never appears and you see `no TTY for trust prompt`. The trust prompt needs an interactive terminal, so scripts and non-interactive shells cannot answer it. Pre-trust the directory's current `.secenv` instead (use `shasum -a 256` where `sha256sum` is missing):
+Secrets load on their own only in an interactive shell with a terminal on stdin. Scripts, editors, coding agents and `zsh -i -c` style probes get nothing and see no output. In those, call `dotsecenv secret get` for the values a command needs.
+
+`dotsecenv secret reload` without a terminal prints `no TTY for trust prompt`, because nobody can answer the trust prompt. Pre-trust the directory's current `.secenv` instead (use `shasum -a 256` where `sha256sum` is missing):
 
 ```bash
 cd /home/user/myapp

@@ -193,6 +193,14 @@ function _dotsecenv_has_tty
     isatty stdin
 end
 
+# True when the plugin may load .secenv files on its own: an interactive shell
+# with a terminal on stdin. conf.d is sourced by every fish session, including
+# `fish -c …` from editors, scripts and coding agents; those load nothing and
+# print nothing. See dotsecenv/plugin#29.
+function _dotsecenv_autoload_allowed
+    status is-interactive; and _dotsecenv_has_tty
+end
+
 # Prompt user for trust decision, showing the .secenv first
 # Optional second arg replaces the default "found .secenv" lead line
 function _dotsecenv_prompt_trust
@@ -677,11 +685,7 @@ end
 
 # Hook function called on directory change
 function _dotsecenv_cd_hook --on-variable PWD
-    # Only act in interactive sessions. conf.d snippets are sourced by *every*
-    # fish session, including `fish -c …` used by editors/scripts/CI. Emitting
-    # our diagnostics (or spawning `dotsecenv secret get`) there pollutes any
-    # captured stdout+stderr. See dotsecenv/plugin#29.
-    status is-interactive; or return
+    _dotsecenv_autoload_allowed; or return
 
     set -l old_dir "$_DOTSECENV_PREV_PWD"
     set -l new_dir "$PWD"
@@ -808,11 +812,8 @@ function dse --wraps dotsecenv
     dotsecenv $argv
 end
 
-# Process current directory on plugin load.
-# Guarded on interactivity: conf.d is sourced by non-interactive `fish -c …`
-# too, and auto-loading there both pollutes captured output and needlessly
-# spawns the dotsecenv CLI. Interactive sessions still load on startup.
+# Process current directory on plugin load, when autoloading is allowed.
 set -g _DOTSECENV_PREV_PWD ""
-if status is-interactive
+if _dotsecenv_autoload_allowed
     _dotsecenv_on_cd "" "$PWD"
 end
