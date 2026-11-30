@@ -28,10 +28,8 @@ typeset -g _DOTSECENV_PREV_PWD=""
 
 # Hook function for directory changes
 _dotsecenv_chpwd_hook() {
-    # Stay silent in non-interactive shells. zsh fires chpwd on `cd` even under
-    # `zsh -c`, and auto-loading there pollutes captured output and needlessly
-    # spawns the dotsecenv CLI. See dotsecenv/plugin#29.
-    [[ -o interactive ]] || return
+    # zsh fires chpwd on `cd` even under `zsh -c`; headless shells load nothing.
+    _dotsecenv_autoload_allowed || return
     local old_dir="$_DOTSECENV_PREV_PWD"
     _DOTSECENV_PREV_PWD="$PWD"
     _dotsecenv_on_cd "$old_dir" "$PWD"
@@ -41,6 +39,6 @@ _dotsecenv_chpwd_hook() {
 autoload -Uz add-zsh-hook
 add-zsh-hook chpwd _dotsecenv_chpwd_hook
 
-# Process current directory on plugin load (interactive shells only; the hook
-# self-guards via [[ -o interactive ]]). See dotsecenv/plugin#29.
+# Process current directory on plugin load (the hook self-guards via
+# _dotsecenv_autoload_allowed).
 _dotsecenv_chpwd_hook

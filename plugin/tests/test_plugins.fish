@@ -122,8 +122,44 @@ function run_plugin
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         $argv[3]
     " 2>&1 | string collect
+end
+
+# An interactive fish without a terminal on stdin (an editor's or agent's
+# `fish -i -c` probe) must neither load a trusted .secenv nor print anything.
+function test_headless_no_autoload
+    log "[fish] Testing interactive shell without a terminal loads nothing..."
+    set TESTS_RUN (math $TESTS_RUN + 1)
+
+    set test_dir "$TEMP_DIR/test_headless"
+    mkdir -p "$test_dir"
+    printf 'PLAIN_VAR=plain\nSECRET_VAR={dotsecenv/}\n' >"$test_dir/.secenv"
+    chmod 644 "$test_dir/.secenv"
+
+    set config_dir "$TEMP_DIR/config-headless"
+    mkdir -p "$config_dir"
+    trust_dirs "$config_dir" "$test_dir"
+
+    set mock_path (create_mock_dotsecenv)
+
+    set result (cd "$test_dir"; and fish --no-config -i -c "
+        set -gx PATH '$mock_path' \$PATH
+        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
+        source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        cd /
+        cd '$test_dir'
+        echo MARKER:(set -q PLAIN_VAR; and echo set; or echo unset):(set -q SECRET_VAR; and echo set; or echo unset)
+    " </dev/null 2>&1 | string match -v -r '^warning: ')
+
+    # fish 3 warns about the missing terminal itself; only our output counts.
+    if test "$result" = "MARKER:unset:unset"
+        pass "[fish] Interactive shell without a terminal loads nothing, silently"
+    else
+        fail "[fish] Headless shell loaded or printed, got: $result"
+    end
 end
 
 # Regression: a NON-interactive fish (`fish -c`, as used by editors like Emacs
@@ -183,6 +219,7 @@ APP_NAME="My Application"' >"$test_dir/.secenv"
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \"\$DATABASE_HOST|\$DATABASE_PORT|\$APP_NAME\"
@@ -213,6 +250,7 @@ function test_parse_secret_same_name
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \$DB_PASSWORD
@@ -243,6 +281,7 @@ function test_parse_secret_named
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \$MY_API_KEY
@@ -273,6 +312,7 @@ function test_missing_secret_warning
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \"VAR=\$MISSING_SECRET\"
@@ -304,6 +344,7 @@ function test_missing_secret_error_deduped
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         # cd alone triggers the --on-variable PWD hook; calling _dotsecenv_on_cd
         # as well would run a second load and defeat the single-error assertion
         cd '$test_dir'
@@ -368,6 +409,7 @@ SECRET_VAR={dotsecenv/API_KEY}' >"$test_dir/.secenv"
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \"\$PLAIN_VAR|\$SECRET_VAR\"
@@ -405,6 +447,7 @@ SVC_KEY={dotsecenv/API_KEY}' >"$test_dir/.secenv"
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         cd '$TEMP_DIR/test_msg_split/other'
     " 2>&1)
@@ -442,6 +485,7 @@ function test_empty_secenv_no_message
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         echo MARKER
     " 2>&1)
@@ -468,6 +512,7 @@ function test_alias_dse
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         type dse
     " 2>&1)
 
@@ -524,6 +569,7 @@ DATABASE_PORT=5432
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \"\$DATABASE_HOST|\$DATABASE_PORT\"
@@ -556,6 +602,7 @@ UNQUOTED=helloworld' >"$test_dir/.secenv"
         set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \"\$DOUBLE_QUOTED|\$SINGLE_QUOTED|\$UNQUOTED\"
@@ -595,6 +642,7 @@ function test_tree_scope_persist_in_subdir
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir/parent'
         cd '$test_dir/parent/child'
         echo \$DB_PASSWORD
@@ -631,6 +679,7 @@ function test_tree_scope_unload_on_leave
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir/project'
         cd '$test_dir/other'
         echo 'VAR='(test -n \"\$DB_PASSWORD\"; and echo \$DB_PASSWORD; or echo 'unset')
@@ -670,6 +719,7 @@ function test_tree_scope_nested_secenv
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir/parent'
         cd '$test_dir/parent/child'
         echo \$DB_PASSWORD'|'\$API_KEY
@@ -706,6 +756,7 @@ function test_tree_scope_sibling_navigation
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir/parent'
         cd '$test_dir/parent/child1'
         cd '$test_dir/parent/child2'
@@ -742,6 +793,7 @@ function test_tree_scope_no_reload_from_subdir
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir/project'
         cd '$test_dir/project/src'
         cd '$test_dir/project'
@@ -780,6 +832,7 @@ function test_multiline_warning
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
     " 2>&1)
@@ -929,6 +982,7 @@ function test_parse_trailing_whitespace_secret
 
     set result (fish --no-config -i -c "
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         _dotsecenv_parse_line 'DB_PASSWORD={dotsecenv} '
         echo \"same|\$_DOTSECENV_PARSE_TYPE|\$_DOTSECENV_PARSE_VALUE\"
         _dotsecenv_parse_line 'CLOUDFLARE_API_TOKEN={dotsecenv/}'
@@ -968,6 +1022,7 @@ function test_load_crlf_empty_name_resolves
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         echo \$API_KEY
@@ -1126,6 +1181,7 @@ function test_sync_no_new_keys_noop
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir'
         _dotsecenv_on_cd '' '$test_dir'
         _dotsecenv_sync_new_keys '$test_dir'
@@ -1162,6 +1218,7 @@ function test_sync_new_key_unload_integrity
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         function _dotsecenv_has_tty; return 0; end
         cd '$test_dir/project'
         echo 'API_KEY={dotsecenv}' >> '$test_dir/project/.secenv'
@@ -1199,6 +1256,7 @@ function test_reload_ingests_new_key
         set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
+        function _dotsecenv_autoload_allowed; return 0; end
         cd '$test_dir/project'
         echo 'API_KEY={dotsecenv}' >> '$test_dir/project/.secenv'
         function _dotsecenv_has_tty; return 0; end
@@ -1277,6 +1335,7 @@ function main
 
     # Regression: non-interactive shells stay silent (plugin#29)
     test_noninteractive_silent
+    test_headless_no_autoload
 
     cleanup
 

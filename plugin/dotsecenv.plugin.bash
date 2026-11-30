@@ -28,6 +28,7 @@ _DOTSECENV_PREV_PWD=""
 
 # Hook function for directory changes
 _dotsecenv_chpwd_hook() {
+    _dotsecenv_autoload_allowed || return 0
     local old_dir="$_DOTSECENV_PREV_PWD"
     _DOTSECENV_PREV_PWD="$PWD"
     _dotsecenv_on_cd "$old_dir" "$PWD"
@@ -50,11 +51,6 @@ elif [[ "$PROMPT_COMMAND" != *"_dotsecenv_prompt_hook"* ]]; then
     PROMPT_COMMAND="_dotsecenv_prompt_hook;$PROMPT_COMMAND"
 fi
 
-# Process current directory on plugin load, interactive shells only. Sourcing
-# this file in a non-interactive shell (a script, or `bash -c`) must not emit
-# diagnostics or spawn the dotsecenv CLI, which would corrupt captured output.
-# See dotsecenv/plugin#29. (The PROMPT_COMMAND hook above is already
-# interactive-only, since PROMPT_COMMAND runs only before an interactive prompt.)
-case $- in
-*i*) _dotsecenv_chpwd_hook ;;
-esac
+# Process current directory on plugin load (the hook self-guards via
+# _dotsecenv_autoload_allowed).
+_dotsecenv_chpwd_hook

@@ -153,14 +153,17 @@ trust_dirs() {
 }
 
 # Run a script in a shell with the plugin loaded. In bash, `cd` also fires the
-# hook, as PROMPT_COMMAND would before the next prompt. Always succeeds, so a
-# failing script fails its test instead of stopping the suite (set -e).
+# hook, as PROMPT_COMMAND would before the next prompt. Autoloading is allowed
+# as it would be at a terminal; test_headless_no_autoload covers the opposite.
+# Always succeeds, so a failing script fails its test instead of stopping the
+# suite (set -e).
 run_plugin() {
     local shell="$1" config_dir="$2" mock_path="$3" script="$4"
     if [[ "$shell" == "bash" ]]; then
         DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd() { builtin cd \"\$@\" && _dotsecenv_chpwd_hook; }
             $script
         " 2>&1 || true
@@ -168,6 +171,7 @@ run_plugin() {
         DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             $script
         " 2>&1 || true
     fi
@@ -206,6 +210,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$DATABASE_HOST|\$DATABASE_PORT|\$APP_NAME\"
@@ -214,6 +219,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$DATABASE_HOST|\$DATABASE_PORT|\$APP_NAME\"
         " 2>&1)
@@ -253,6 +259,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$DB_PASSWORD\"
@@ -261,6 +268,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$DB_PASSWORD\"
         " 2>&1)
@@ -300,6 +308,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$MY_API_KEY\"
@@ -308,6 +317,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$MY_API_KEY\"
         " 2>&1)
@@ -347,6 +357,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"VAR=\$MISSING_SECRET\"
@@ -355,6 +366,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"VAR=\$MISSING_SECRET\"
         " 2>&1)
@@ -396,6 +408,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
         " 2>&1)
@@ -403,6 +416,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
         " 2>&1)
     fi
@@ -478,6 +492,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$PLAIN_VAR|\$SECRET_VAR\"
@@ -486,6 +501,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$PLAIN_VAR|\$SECRET_VAR\"
         " 2>&1)
@@ -529,6 +545,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             cd '$TEMP_DIR/test_msg_split/other'
@@ -538,6 +555,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             cd '$TEMP_DIR/test_msg_split/other'
         " 2>&1)
@@ -576,6 +594,7 @@ test_empty_secenv_no_message() {
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo MARKER
@@ -584,6 +603,7 @@ test_empty_secenv_no_message() {
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo MARKER
         " 2>&1)
@@ -615,6 +635,7 @@ test_alias_dse() {
         result=$(zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             type dse
         " 2>&1)
     fi
@@ -682,6 +703,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$DATABASE_HOST|\$DATABASE_PORT\"
@@ -690,6 +712,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$DATABASE_HOST|\$DATABASE_PORT\"
         " 2>&1)
@@ -731,6 +754,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$DOUBLE_QUOTED|\$SINGLE_QUOTED|\$UNQUOTED\"
@@ -739,6 +763,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$DOUBLE_QUOTED|\$SINGLE_QUOTED|\$UNQUOTED\"
         " 2>&1)
@@ -783,6 +808,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/parent'
             _dotsecenv_chpwd_hook
             cd '$test_dir/parent/child'
@@ -793,6 +819,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/parent'
             cd '$test_dir/parent/child'
             echo \"\$DB_PASSWORD\"
@@ -835,6 +862,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             _dotsecenv_chpwd_hook
             cd '$test_dir/other'
@@ -845,6 +873,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             _dotsecenv_chpwd_hook
             cd '$test_dir/other'
@@ -894,6 +923,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/parent'
             _dotsecenv_chpwd_hook
             cd '$test_dir/parent/child'
@@ -904,6 +934,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/parent'
             cd '$test_dir/parent/child'
             echo \"\$DB_PASSWORD|\$API_KEY\"
@@ -946,6 +977,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/parent'
             _dotsecenv_chpwd_hook
             cd '$test_dir/parent/child1'
@@ -958,6 +990,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/parent'
             cd '$test_dir/parent/child1'
             cd '$test_dir/parent/child2'
@@ -1000,6 +1033,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             _dotsecenv_chpwd_hook
             cd '$test_dir/project/src'
@@ -1012,6 +1046,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             cd '$test_dir/project/src'
             cd '$test_dir/project'
@@ -1056,6 +1091,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
         " 2>&1)
@@ -1063,6 +1099,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
         " 2>&1)
     fi
@@ -1202,6 +1239,7 @@ MOCK_EOF
             export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             _dotsecenv_chpwd_hook
             local before_secret=\"\$DB_PASSWORD\"
@@ -1220,6 +1258,7 @@ MOCK_EOF
             export PATH='$mock_dir:$PATH'
             export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             local before_secret=\"\$DB_PASSWORD\"
             local before_plain=\"\$APP_NAME\"
@@ -1272,6 +1311,7 @@ EOF
             export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload_stack'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/root'
             _dotsecenv_chpwd_hook
             cd '$test_dir/root/project'
@@ -1288,6 +1328,7 @@ EOF
             export PATH='$mock_path:$PATH'
             export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload_stack'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/root'
             cd '$test_dir/root/project'
             local before_env=\"\$APP_ENV\"
@@ -1432,6 +1473,7 @@ test_load_crlf_empty_name_resolves() {
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             echo \"\$API_KEY\"
@@ -1440,6 +1482,7 @@ test_load_crlf_empty_name_resolves() {
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             echo \"\$API_KEY\"
         " 2>&1)
@@ -1616,6 +1659,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             _dotsecenv_chpwd_hook
             cd '$test_dir/src'; _dotsecenv_chpwd_hook
@@ -1628,6 +1672,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir'
             cd '$test_dir/src'
             cd '$test_dir'
@@ -1671,6 +1716,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             _dotsecenv_has_tty() { return 0; }
             cd '$test_dir/project'
             _dotsecenv_chpwd_hook
@@ -1685,6 +1731,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             _dotsecenv_has_tty() { return 0; }
             cd '$test_dir/project'
             echo 'API_KEY={dotsecenv}' >> '$test_dir/project/.secenv'
@@ -1729,6 +1776,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             _dotsecenv_chpwd_hook
             echo 'API_KEY={dotsecenv}' >> '$test_dir/project/.secenv'
@@ -1740,6 +1788,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
             echo 'API_KEY={dotsecenv}' >> '$test_dir/project/.secenv'
             _dotsecenv_has_tty() { return 0; }
@@ -1785,6 +1834,7 @@ EOF
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
+            _dotsecenv_autoload_allowed() { return 0; }
             _dotsecenv_trust_session '$test_dir' \"\$(_dotsecenv_file_hash '$test_dir/.secenv')\"
             cd '$test_dir'
             _dotsecenv_chpwd_hook
@@ -1796,6 +1846,7 @@ EOF
         result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
+            _dotsecenv_autoload_allowed() { return 0; }
             _dotsecenv_trust_session '$test_dir' \"\$(_dotsecenv_file_hash '$test_dir/.secenv')\"
             cd '$test_dir'
             echo 'API_KEY={dotsecenv}' >> '$test_dir/.secenv'
@@ -1839,6 +1890,7 @@ EOF
         export PATH='$mock_path:$PATH'
         source '$SHELL_DIR/_dotsecenv_core.sh'
         source '$SHELL_DIR/dotsecenv.plugin.bash'
+        _dotsecenv_autoload_allowed() { return 0; }
         cd '$test_dir'
         _dotsecenv_prompt_hook
         echo 'API_KEY={dotsecenv}' >> '$test_dir/.secenv'
@@ -1881,6 +1933,7 @@ test_bash_prompt_hook_keeps_status() {
         export PATH='$mock_path:$PATH'
         PROMPT_COMMAND='echo last=\$?'
         source '$SHELL_DIR/dotsecenv.plugin.bash'
+        _dotsecenv_autoload_allowed() { return 0; }
         false
         eval \"\$PROMPT_COMMAND\"
         cd '$test_dir'
@@ -1945,6 +1998,47 @@ test_noninteractive_silent() {
     fi
 }
 
+# An interactive shell without a terminal on stdin (an editor's or agent's
+# `zsh -i -c` environment probe) must neither load a trusted .secenv nor print
+# anything, on plugin load or on cd.
+test_headless_no_autoload() {
+    local shell="$1"
+    log "[$shell] Testing interactive shell without a terminal loads nothing..."
+    ((TESTS_RUN++)) || true
+
+    local test_dir="$TEMP_DIR/test_headless_$shell"
+    mkdir -p "$test_dir"
+    printf 'PLAIN_VAR=plain\nSECRET_VAR={dotsecenv/}\n' >"$test_dir/.secenv"
+    chmod 644 "$test_dir/.secenv"
+
+    local config_dir="$TEMP_DIR/config_headless_$shell"
+    mkdir -p "$config_dir"
+    trust_dirs "$config_dir" "$test_dir"
+
+    local mock_path
+    mock_path=$(create_mock_dotsecenv)
+
+    local shell_cmd=(zsh -i -f -c) plugin="dotsecenv.plugin.zsh"
+    if [[ "$shell" == "bash" ]]; then
+        shell_cmd=("$BASH_BIN" --norc -i -c) plugin="dotsecenv.plugin.bash"
+    fi
+
+    local result
+    result=$(cd "$test_dir" && DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "${shell_cmd[@]}" "
+        export PATH='$mock_path:$PATH'
+        source '$SHELL_DIR/$plugin'
+        cd /
+        cd '$test_dir'
+        echo \"MARKER:\${PLAIN_VAR:-unset}:\${SECRET_VAR:-unset}\"
+    " </dev/null 2>&1 | grep -v -e 'cannot set terminal process group' -e 'no job control in this shell')
+
+    if [[ "$result" == "MARKER:unset:unset" ]]; then
+        pass "[$shell] Interactive shell without a terminal loads nothing, silently"
+    else
+        fail "[$shell] Headless shell loaded or printed, got: $result"
+    fi
+}
+
 # ============================================================================
 # Main
 # ============================================================================
@@ -2005,6 +2099,7 @@ main() {
         test_reload_ingests_new_key "bash"
         test_sync_new_key_not_always_trusted_no_autoload "bash"
         test_noninteractive_silent "bash"
+        test_headless_no_autoload "bash"
         test_bash_cd_dot_asymmetry "bash"
         test_bash_prompt_hook_keeps_status "bash"
     fi
@@ -2050,6 +2145,7 @@ main() {
             test_reload_ingests_new_key "zsh"
             test_sync_new_key_not_always_trusted_no_autoload "zsh"
             test_noninteractive_silent "zsh"
+            test_headless_no_autoload "zsh"
         else
             warn "Zsh not found, skipping zsh tests"
         fi
