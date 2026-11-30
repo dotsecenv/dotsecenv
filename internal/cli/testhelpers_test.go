@@ -322,7 +322,8 @@ func (m *MockVaultResolver) ListSecretKeysFromVault(index int) []vault.SecretKey
 
 // MockGPGClient is a mock implementation of GPGClient interface
 type MockGPGClient struct {
-	PublicKeyInfo map[string]gpg.KeyInfo
+	PublicKeyInfo  map[string]gpg.KeyInfo
+	UnprotectedKey bool // returned by HasUnprotectedEncryptionKey
 }
 
 func NewMockGPGClient() *MockGPGClient {
@@ -380,6 +381,14 @@ func (m *MockGPGClient) DecryptSecretValue(value *vault.SecretValue, fingerprint
 
 func (m *MockGPGClient) IsAgentAvailable() bool {
 	return true
+}
+
+func (m *MockGPGClient) HasUnprotectedEncryptionKey(fingerprint string) (bool, error) {
+	return m.UnprotectedKey, nil
+}
+
+func (m *MockGPGClient) AgentCacheTTLs() (string, string, error) {
+	return "600", "7200", nil
 }
 
 func (m *MockGPGClient) ListSecretKeys() ([]gpg.SecretKeyInfo, error) {

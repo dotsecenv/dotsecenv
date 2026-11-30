@@ -391,6 +391,34 @@ func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex
 		Details: gpgDetails,
 	})
 
+	// Login key protection: a key without a passphrase decrypts for any
+	// process running as the user, with no prompt.
+	if login := c.config.Login; login != nil && login.Fingerprint != "" {
+		if unprotected, err := c.gpgClient.HasUnprotectedEncryptionKey(login.Fingerprint); err == nil {
+			check := DoctorCheckJSON{Name: "gpg_key_protection", Status: "ok", Message: fmt.Sprintf("GPG key %s has a passphrase", login.Fingerprint)}
+			if unprotected {
+				check.Status = "warning"
+				check.Message = fmt.Sprintf("GPG key %s has no passphrase; any process running as you can decrypt its secrets", login.Fingerprint)
+				check.Details = "Add one with: gpg --change-passphrase " + login.Fingerprint
+				if overallStatus == "healthy" {
+					overallStatus = "warning"
+				}
+			}
+			checks = append(checks, check)
+		}
+	}
+
+	// gpg-agent passphrase cache (informational): how long a process running
+	// as the user can decrypt without a prompt after the last unlock.
+	if defaultTTL, maxTTL, err := c.gpgClient.AgentCacheTTLs(); err == nil {
+		checks = append(checks, DoctorCheckJSON{
+			Name:    "gpg_agent_cache",
+			Status:  "ok",
+			Message: fmt.Sprintf("gpg-agent caches passphrases for %ss after last use, %ss at most", defaultTTL, maxTTL),
+			Details: "See: https://dotsecenv.com/concepts/threat-model/#automated-secret-exfiltration",
+		})
+	}
+
 	// Check 2: Crypto module (informational; never affects overall status)
 	checks = append(checks, DoctorCheckJSON{
 		Name:    "crypto_module",

@@ -10,6 +10,10 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Features
+
+- `secret get` no longer warns about decrypting without a terminal. It warns at a terminal when your GPG key has no passphrase, and `vault doctor` reports key protection (`gpg_key_protection`) and the gpg-agent passphrase cache (`gpg_agent_cache`) (#558)
+
 ### Bug Fixes
 
 - The shell plugins no longer load `.secenv` files in interactive shells that have no terminal, such as the environment probes editors and coding agents run. Those shells load nothing and print nothing (#555)
