@@ -80,8 +80,7 @@ Options:
 			}
 			preReadValue = strings.TrimRight(string(data), "\n")
 			if preReadValue == "" {
-				fmt.Fprintf(os.Stderr, "error: no input provided on stdin\n")
-				os.Exit(int(clilib.ExitGeneralError))
+				os.Exit(int(clilib.PrintError(os.Stderr, clilib.EmptySecretValueError(secretKey))))
 			}
 		}
 
