@@ -280,6 +280,28 @@ func TestSecretStore_NoShareFlag_EncryptsToStorerOnly(t *testing.T) {
 	}
 }
 
+// TestSecretStore_EmptyValue_Rejected verifies that an empty value fails with
+// guidance naming the env var to define instead, and stores nothing.
+func TestSecretStore_EmptyValue_Rejected(t *testing.T) {
+	cli, mock, _ := newSecretStoreCLI(t, []string{"/vault1.yaml"}, []string{"/vault1.yaml"})
+	_ = mock.AddIdentity(storeTestIdentity("MYFINGERPRINT", "my-pubkey"), 0)
+	cli.stdin = strings.NewReader("\n")
+
+	err := cli.SecretPut("prod::DB_PASSWORD", "", 1, "", StoreSharePrompt)
+	if err == nil {
+		t.Fatal("SecretPut accepted an empty value")
+	}
+	if err.ExitCode != ExitValidationError {
+		t.Errorf("exit code = %d, want %d", err.ExitCode, ExitValidationError)
+	}
+	if !strings.Contains(err.Message, "'PROD_DB_PASSWORD='") {
+		t.Errorf("message lacks env guidance: %s", err.Message)
+	}
+	if len(mock.Secrets[0]) != 0 {
+		t.Errorf("empty value was stored: %v", mock.Secrets[0])
+	}
+}
+
 // TestSecretStore_PromptConfirmed_KeepsSharing verifies the interactive path:
 // with a terminal, the default mode asks for confirmation and a "yes" keeps
 // the recipient set.

@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/dotsecenv/dotsecenv/internal/secenv"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/gpg"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/output"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
@@ -135,6 +136,16 @@ func (c *CLI) secretDeletedEverywhere(key string) bool {
 // from the not-found message so callers can tell the two cases apart.
 func accessDeniedMessage(secretKey, fp string) string {
 	return fmt.Sprintf("access denied: secret '%s' exists but your identity (%s) has no access to it; ask someone with access to run: dotsecenv secret share %s %s", secretKey, fp, secretKey, fp)
+}
+
+// EmptySecretValueError rejects an empty secret value. An empty variable
+// behaves like an unset one, so storing it in a vault serves no purpose.
+func EmptySecretValueError(secretKey string) *Error {
+	envName := secretKey
+	if ref, err := secenv.DeriveRef(secretKey); err == nil {
+		envName = ref.EnvName
+	}
+	return NewError(fmt.Sprintf("secret value for '%s' is empty; enter a non-empty value, or define '%s=' in the environment (e.g. in .secenv) for an empty variable", secretKey, envName), ExitValidationError)
 }
 
 // smartJSONValue returns a json.RawMessage if the value is a JSON object or array,
@@ -272,6 +283,9 @@ func (c *CLI) SecretPut(secretKeyArg, vaultPath string, fromIndex int, preReadVa
 		if readErr != nil {
 			return NewError(fmt.Sprintf("failed to read secret: %v", readErr), ExitGeneralError)
 		}
+	}
+	if secretValue == "" {
+		return EmptySecretValueError(secretKey)
 	}
 
 	encryptedArmored, encErr := c.gpgClient.EncryptToRecipients(
