@@ -11,6 +11,10 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Bug Fixes
+
+- The shell plugins no longer load `.secenv` files in interactive shells that have no terminal, such as the environment probes editors and coding agents run. Those shells load nothing and print nothing (#555)
+
 ### Other
 
 - A dotsecenv release starts when a maintainer pushes its signed version tag. The release declaration assigns tagging to that manual step. (#554)
