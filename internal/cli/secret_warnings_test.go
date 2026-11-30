@@ -51,6 +51,7 @@ func TestSecretGet_StructuredWarnings(t *testing.T) {
 							return []byte("decrypted_value"), nil
 						},
 					}
+					client.UnprotectedKey = true
 					var stdout, stderr bytes.Buffer
 					cli := &CLI{
 						config:        config.Config{Login: newTestSignedLogin(t, fp)},
@@ -69,9 +70,9 @@ func TestSecretGet_StructuredWarnings(t *testing.T) {
 
 					wantCodes := []output.Code{output.CodeWarnDecodeFailure, output.CodeWarnDecryptFailure}
 					wantMessages := []string{"failed to decode value from", "failed to decrypt value from"}
-					if !hasTTY {
+					if hasTTY {
 						wantCodes = append([]output.Code{output.CodeWarnGeneric}, wantCodes...)
-						wantMessages = append([]string{"decrypting in non-interactive terminal"}, wantMessages...)
+						wantMessages = append([]string{"has no passphrase"}, wantMessages...)
 					}
 					warnings := cli.Output().GetWarnings()
 					if len(warnings) != len(wantCodes) {

@@ -466,6 +466,25 @@ func (c *CLI) SecretForget(secretKeyArg, vaultPath string, fromIndex int, ignore
 	return nil
 }
 
+// warnUnprotectedKey warns a person at a terminal that their decryption key has
+// no passphrase, so any process running as them can decrypt without asking.
+// It checks /dev/tty rather than stdout, because the shell plugin captures
+// stdout with $(...) while the user sits at the terminal. Headless callers get
+// no warning: nobody reads it there. A failed lookup stays silent.
+func (c *CLI) warnUnprotectedKey(fingerprint string) {
+	hasTTY := c.hasTTY
+	if hasTTY == nil {
+		hasTTY = defaultHasTTY
+	}
+	if !hasTTY() {
+		return
+	}
+	if unprotected, err := c.gpgClient.HasUnprotectedEncryptionKey(fingerprint); err != nil || !unprotected {
+		return
+	}
+	c.Output().Warnf(output.CodeWarnGeneric, "GPG key %s has no passphrase; any process running as you can decrypt its secrets (https://dotsecenv.com/concepts/threat-model/#automated-secret-exfiltration)", fingerprint)
+}
+
 // SecretGet retrieves a secret from the vault.
 // If the user cannot access the latest value, falls back to older accessible values with a warning.
 func (c *CLI) SecretGet(secretKey string, all bool, last bool, jsonOutput bool, vaultPath string, fromIndex int) *Error {
@@ -479,17 +498,7 @@ func (c *CLI) SecretGet(secretKey string, all bool, last bool, jsonOutput bool, 
 		return err
 	}
 
-	// Warn when decrypting without a controlling terminal (cron, CI, Docker without -t, etc.).
-	// We check /dev/tty instead of stdout's IsTerminal() because the shell plugin invokes
-	// `dotsecenv secret get` via command substitution $(...), which makes stdout a pipe even
-	// though the user is sitting at an interactive terminal.
-	hasTTY := c.hasTTY
-	if hasTTY == nil {
-		hasTTY = defaultHasTTY
-	}
-	if !hasTTY() {
-		c.Output().Warnf(output.CodeWarnGeneric, "decrypting in non-interactive terminal; for better security, configure GPG to require passphrase entry (https://dotsecenv.com/concepts/threat-model/#automated-secret-exfiltration)")
-	}
+	c.warnUnprotectedKey(fp)
 
 	// Handle --last + -v combination - always error (conflicting flags)
 	if last && (vaultPath != "" || fromIndex != 0) {

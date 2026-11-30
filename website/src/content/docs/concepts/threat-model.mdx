@@ -65,16 +65,16 @@ dotsecenv refuses to encrypt/decrypt with weaker algorithms.
 
 ### Automated Secret Exfiltration
 
-AI coding assistants, build scripts, and other automated tools may attempt to read secrets programmatically. dotsecenv emits a **warning** when decrypting secrets in non-interactive terminals:
+AI coding assistants, build scripts, and other automated tools may attempt to read secrets programmatically. When your GPG key has no passphrase, any of them can decrypt your vault without a prompt. `dotsecenv secret get` warns about that when you run it at a terminal:
 
 ```shell
-warning: decrypting in non-interactive terminal; for better security, configure GPG to require passphrase entry (https://dotsecenv.com/concepts/threat-model/#automated-secret-exfiltration)
+warning: GPG key <fingerprint> has no passphrase; any process running as you can decrypt its secrets (https://dotsecenv.com/concepts/threat-model/#automated-secret-exfiltration)
 ```
 
-<Aside type="caution" title="Not a Security Boundary">
-  This warning is for awareness only. dotsecenv does not block non-TTY access. TTY detection is trivially bypassed by attackers with code execution (e.g., using `script`, `unbuffer`, or allocating a PTY programmatically).
+`dotsecenv vault doctor` reports the same check as `gpg_key_protection`, and reports how long gpg-agent caches your passphrase as `gpg_agent_cache`. A cached passphrase lets any process decrypt without a prompt until the cache expires.
 
-An attacker can also bypass dotsecenv entirely by discovering your GPG key fingerprint from the vault and calling GPG directly.
+<Aside type="caution" title="Not a Security Boundary">
+  The warning is for awareness only. dotsecenv does not block decryption without a terminal, and runs without a terminal get no warning, since nobody would read it there. An attacker can also skip dotsecenv entirely by reading your GPG key fingerprint from the vault and calling GPG directly.
 
 </Aside>
 

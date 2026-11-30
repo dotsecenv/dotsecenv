@@ -93,28 +93,52 @@ if ! echo "$history" | grep -q '\[deleted\]: old-value$' || ! echo "$history" | 
 fi
 echo "  store after forget tests passed" >&2
 
-echo "==> Testing non-TTY warning behavior"
+echo "==> Testing the warning for a key without a passphrase"
 
-# Test: non-TTY decryption should succeed but emit warning.
-# The check uses /dev/tty (not stdout isatty), so we need a new session without
-# a controlling terminal. setsid is available on Linux; on macOS the unit test
-# covers this path via the injectable hasTTY field.
+# The test keys have no passphrase. `secret get` warns about that only when a
+# person is at a terminal: it checks /dev/tty, not stdout, so a run in a new
+# session without a controlling terminal must stay quiet, and a run under a
+# pseudo-terminal must warn.
 if command -v setsid >/dev/null 2>&1; then
     output=$(setsid "$BIN" secret get SEC1 2>&1)
-    if ! echo "$output" | grep -q "non-interactive terminal"; then
-        echo "FAIL: Expected non-interactive terminal warning" >&2
+    if echo "$output" | grep -q "has no passphrase"; then
+        echo "FAIL: Expected no warning without a terminal" >&2
         echo "Got: $output" >&2
         exit 1
     fi
+    echo "  no warning without a terminal" >&2
+else
+    echo "  no-terminal check skipped (setsid not available, covered by unit tests)" >&2
+fi
 
+if script -qec true /dev/null >/dev/null 2>&1; then
+    output=$(script -qec "$BIN secret get SEC1" /dev/null 2>&1)
+elif script -q /dev/null true >/dev/null 2>&1; then
+    output=$(script -q /dev/null "$BIN" secret get SEC1 2>&1)
+else
+    output=""
+    echo "  terminal check skipped (script not available, covered by unit tests)" >&2
+fi
+if [ -n "$output" ]; then
+    if ! echo "$output" | grep -q "has no passphrase"; then
+        echo "FAIL: Expected a warning about the key without a passphrase" >&2
+        echo "Got: $output" >&2
+        exit 1
+    fi
     if ! echo "$output" | grep -q "dotsecenv.com"; then
         echo "FAIL: Expected dotsecenv.com URL in warning" >&2
         echo "Got: $output" >&2
         exit 1
     fi
-    echo "  non-TTY warning tests passed" >&2
-else
-    echo "  non-TTY warning test skipped (setsid not available, covered by unit tests)" >&2
+    echo "  warning shown at a terminal" >&2
 fi
+
+output=$("$BIN" vault doctor --json 2>&1 || true)
+if ! echo "$output" | grep -q '"gpg_key_protection"'; then
+    echo "FAIL: Expected vault doctor to report gpg_key_protection" >&2
+    echo "Got: $output" >&2
+    exit 1
+fi
+echo "  vault doctor reports key protection" >&2
 
 echo "==> E2E tests passed"

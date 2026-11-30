@@ -52,6 +52,8 @@ type Client interface {
 	DecryptSecret(encryptedBase64 string, fingerprint string) ([]byte, error)
 	DecryptSecretValue(value *vault.SecretValue, fingerprint string) ([]byte, error)
 	IsAgentAvailable() bool
+	HasUnprotectedEncryptionKey(fingerprint string) (bool, error)
+	AgentCacheTTLs() (defaultTTL, maxTTL string, err error)
 	ListSecretKeys() ([]SecretKeyInfo, error)
 }
 

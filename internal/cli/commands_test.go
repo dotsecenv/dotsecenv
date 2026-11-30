@@ -938,64 +938,66 @@ func TestSecretList_VaultPath(t *testing.T) {
 }
 
 // TestSecretGet_WarnsWithoutTTY tests that secret get emits a warning when not in a TTY
-func TestSecretGet_WarnsWithoutTTY(t *testing.T) {
+func TestSecretGet_WarnsAboutUnprotectedKey(t *testing.T) {
 	t.Setenv("DOTSECENV_CONFIG", "")
 
-	testFP := "TESTFINGERPRINT"
+	const testFP = "TESTFINGERPRINT"
+	for _, tc := range []struct {
+		name        string
+		hasTTY      bool
+		unprotected bool
+		wantWarning bool
+	}{
+		{name: "terminal, key without passphrase", hasTTY: true, unprotected: true, wantWarning: true},
+		{name: "terminal, key with passphrase", hasTTY: true},
+		{name: "no terminal, key without passphrase", unprotected: true},
+		{name: "no terminal, key with passphrase"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mockVaultResolver := NewMockVaultResolver()
+			mockVaultResolver.Secrets[0] = map[string]vault.Secret{
+				"MY_SECRET": {
+					Key:    "MY_SECRET",
+					Values: []vault.SecretValue{{Value: "c2VjcmV0", AvailableTo: []string{testFP}}},
+				},
+			}
+			mockVaultResolver.VaultPaths = []string{"/vault.yaml"}
+			mockVaultResolver.VaultEntries = []vault.VaultEntry{{Path: "/vault.yaml"}}
 
-	mockConfig := config.Config{
-		ApprovedAlgorithms: []config.ApprovedAlgorithm{
-			{Algo: "RSA", MinBits: 2048},
-		},
-		Login: newTestSignedLogin(t, testFP),
-	}
+			mockGPGClient := &MockGPGClientWithDecrypt{
+				MockGPGClient: NewMockGPGClient(),
+				DecryptFunc: func(ciphertext []byte, fingerprint string) ([]byte, error) {
+					return []byte("decrypted_value"), nil
+				},
+			}
+			mockGPGClient.UnprotectedKey = tc.unprotected
 
-	// Setup mock vault resolver with a secret
-	mockVaultResolver := NewMockVaultResolver()
-	mockVaultResolver.Secrets[0] = map[string]vault.Secret{
-		"MY_SECRET": {
-			Key: "MY_SECRET",
-			Values: []vault.SecretValue{
-				{Value: "c2VjcmV0", AvailableTo: []string{testFP}},
-			},
-		},
-	}
-	mockVaultResolver.VaultPaths = []string{"/vault.yaml"}
-	mockVaultResolver.VaultEntries = []vault.VaultEntry{{Path: "/vault.yaml"}}
+			stdoutBuf := &bytes.Buffer{}
+			stderrBuf := &bytes.Buffer{}
+			cli := &CLI{
+				config: config.Config{
+					ApprovedAlgorithms: []config.ApprovedAlgorithm{{Algo: "RSA", MinBits: 2048}},
+					Login:              newTestSignedLogin(t, testFP),
+				},
+				vaultResolver: mockVaultResolver,
+				gpgClient:     mockGPGClient,
+				stdin:         strings.NewReader(""),
+				output:        output.NewHandler(stdoutBuf, stderrBuf),
+				hasTTY:        func() bool { return tc.hasTTY },
+			}
 
-	mockGPGClient := &MockGPGClientWithDecrypt{
-		MockGPGClient: NewMockGPGClient(),
-		DecryptFunc: func(ciphertext []byte, fingerprint string) ([]byte, error) {
-			return []byte("decrypted_value"), nil
-		},
-	}
+			if err := cli.SecretGet("MY_SECRET", true, false, false, "", 0); err != nil {
+				t.Fatalf("Expected SecretGet to succeed, got: %v", err)
+			}
 
-	stdoutBuf := &bytes.Buffer{}
-	stderrBuf := &bytes.Buffer{}
-
-	cli := &CLI{
-		config:        mockConfig,
-		vaultResolver: mockVaultResolver,
-		gpgClient:     mockGPGClient,
-		stdin:         strings.NewReader(""), // Not a TTY
-		output:        output.NewHandler(stdoutBuf, stderrBuf),
-		hasTTY:        func() bool { return false }, // Simulate no controlling terminal
-	}
-
-	// Use --all to bypass vault manager requirement in test
-	err := cli.SecretGet("MY_SECRET", true, false, false, "", 0)
-
-	if err != nil {
-		t.Fatalf("Expected SecretGet to succeed, got: %v", err)
-	}
-
-	// Verify warning was emitted
-	stderr := stderrBuf.String()
-	if !strings.Contains(stderr, "non-interactive terminal") {
-		t.Errorf("Expected non-interactive warning, got stderr: %s", stderr)
-	}
-	if !strings.Contains(stderr, "dotsecenv.com") {
-		t.Errorf("Expected dotsecenv.com URL in warning, got stderr: %s", stderr)
+			stderr := stderrBuf.String()
+			if got := strings.Contains(stderr, "has no passphrase"); got != tc.wantWarning {
+				t.Errorf("warning shown = %t, want %t; stderr: %q", got, tc.wantWarning, stderr)
+			}
+			if tc.wantWarning && !strings.Contains(stderr, "dotsecenv.com") {
+				t.Errorf("Expected dotsecenv.com URL in warning, got stderr: %s", stderr)
+			}
+		})
 	}
 }
 
