@@ -152,8 +152,9 @@ function test_headless_no_autoload
         cd /
         cd '$test_dir'
         echo MARKER:(set -q PLAIN_VAR; and echo set; or echo unset):(set -q SECRET_VAR; and echo set; or echo unset)
-    " </dev/null 2>&1)
+    " </dev/null 2>&1 | string match -v -r '^warning: ')
 
+    # fish 3 warns about the missing terminal itself; only our output counts.
     if test "$result" = "MARKER:unset:unset"
         pass "[fish] Interactive shell without a terminal loads nothing, silently"
     else
