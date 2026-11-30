@@ -14,7 +14,7 @@ _Unreleased_
 ### Bug Fixes
 
 - The shell plugins no longer load `.secenv` files in interactive shells that have no terminal, such as the environment probes editors and coding agents run. Those shells load nothing and print nothing (#555)
-- `secret put` rejects an empty value and suggests defining `KEY=` in the environment instead, since an empty variable behaves like an unset one. Piped empty input fails with the same message and exit code 6 (#PR)
+- `secret put` rejects an empty value and suggests defining `KEY=` in the environment instead, since an empty variable behaves like an unset one. Piped empty input fails with the same message and exit code 6 (#556)
 
 ### Other
 
