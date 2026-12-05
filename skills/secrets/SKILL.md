@@ -58,25 +58,65 @@ do not retry without it.
 
 ### GPG_ERR_NO_PIN_ENTRY
 
-When dotsecenv reports `GPG_ERR_NO_PIN_ENTRY`:
+When an operation the user asked for reports `GPG_ERR_NO_PIN_ENTRY`, stop it
+and help the user unlock GPG in a terminal window of their own. The passphrase
+is typed there, where the agent cannot read it.
 
-1. Stop the operation and report the error. Explain that the user must complete
-   the required GPG unlock in a separate terminal on the same machine, as the
-   same user, with the same GPG home (`GNUPGHOME`, if set).
-2. Wait for the user to confirm that they have completed the unlock. Then retry
-   the authorized operation with `--no-pinentry`. If it fails again, stop and
-   report the new error.
+1. Read `login.fingerprint` and `gpg.program` from the dotsecenv config. Its
+   path is the `-c` value, then `DOTSECENV_CONFIG`, then
+   `${XDG_CONFIG_HOME:-$HOME/.config}/dotsecenv/config`. A missing program or
+   `PATH` means `gpg`.
+2. Build the unlock command. It signs and encrypts a throwaway string to the
+   user's own key and decrypts it again, so GPG asks for the signing and the
+   decryption key. It reads no vault and no secret.
 
-Do not drop the flag, change `GPG_TTY`, allocate a PTY, or run an unlock command
-from the agent shell to bypass this failure. Never ask for a passphrase or PIN
-in chat. Keep the user's GPG configuration and cache policy unchanged.
+   ```bash
+   echo warmup | gpg --trust-model always --sign --encrypt -u FINGERPRINT -r FINGERPRINT | gpg --decrypt >/dev/null
+   ```
+
+   If `GNUPGHOME` is set in the agent shell, put `export GNUPGHOME=VALUE; `
+   in front, because a new window does not inherit it.
+3. Open the command in a new terminal window:
+
+   ```bash
+   # macOS
+   osascript -e 'tell application "Terminal" to do script "UNLOCK_COMMAND"' -e 'tell application "Terminal" to activate'
+
+   # Linux, when DISPLAY or WAYLAND_DISPLAY is set
+   x-terminal-emulator -e sh -c 'UNLOCK_COMMAND'
+   ```
+
+4. Tell the user that you opened a terminal window, that it runs a GPG check
+   on a throwaway string, and that they enter their passphrase there or in
+   the pinentry dialog it raises.
+5. Check readiness from the agent shell with the same pipeline, adding
+   `--batch --no-tty --pinentry-mode error` to both `gpg` calls. Exit code 0
+   means the keys are unlocked. Repeat every 5 seconds for up to 2 minutes.
+6. When the check passes, retry the authorized operation with `--no-pinentry`.
+   If the check never passes or the retry fails again, stop and report it.
+
+Skip steps 3 to 5 and show the user the unlock command to run themselves, then
+wait for their confirmation, when any of these holds:
+
+- No desktop session is on the same machine as the agent shell: SSH, a
+  container, a cloud or web session, CI, or another operating system.
+- The fingerprint is not exactly 40 hexadecimal characters, or the GPG program
+  or `GNUPGHOME` contains anything other than letters, digits, `/`, `.`, `_`
+  and `-`. Those values are pasted into a shell command.
+- The command that opens the window fails.
+
+Opening the window is the only thing the agent does with it. Do not send
+keystrokes to it or read its contents. In the agent shell, do not run a `gpg`
+or dotsecenv command that could prompt: keep `--no-pinentry` on dotsecenv and
+the three flags from step 5 on `gpg`. Do not change `GPG_TTY` or allocate a
+PTY. Never ask for a passphrase or PIN in chat. Keep the user's GPG
+configuration and cache policy unchanged.
 
 This error identifies required pinentry, not its cause. Do not claim the cache
-expired or infer readiness from the pinentry program name or cache TTLs.
-Signing and decryption can use different keys; a signing warmup does not prove
-that the required decryption key is ready. If the user's policy requires
-interaction for every operation, explain that the operation must run directly
-outside the agent session.
+expired or infer readiness from the pinentry program name or cache TTLs; the
+check in step 5 is the only readiness signal. If the user's policy requires
+interaction for every operation, the check keeps failing after the unlock.
+Explain that the operation must run directly outside the agent session.
 
 For other GPG failures, use the reported diagnostics. Do not classify cancellation,
 a missing key, or an unavailable agent as a cold cache without evidence.
@@ -166,7 +206,7 @@ Any identity can `secret store` a forgotten secret again. The new value is encry
 When the user describes removing a departing team member's GPG key, follow the [Offboard a Departing Team Member runbook](https://dotsecenv.com/runbooks/team-member-offboarding/). The shape of the workflow:
 
 1. **Inventory.** List every secret whose `available_to` includes the leaver's fingerprint via `dotsecenv --no-pinentry vault describe --json`. The jq filter is `'.[].secrets[] | select((.available_to // []) | index($fp)) | .key'`.
-2. **Revoke from every secret.** List key names with `dotsecenv --no-pinentry secret get`, then run `dotsecenv --no-pinentry secret revoke SECRET_NAME FINGERPRINT --all` for each name. Stop at the first failed command. For `GPG_ERR_NO_PIN_ENTRY`, wait for user action before continuing.
+2. **Revoke from every secret.** List key names with `dotsecenv --no-pinentry secret get`, then run `dotsecenv --no-pinentry secret revoke SECRET_NAME FINGERPRINT --all` for each name. Stop at the first failed command. For `GPG_ERR_NO_PIN_ENTRY`, follow the pinentry handling above before continuing.
 3. **Verify.** Re-run the inventory query; expected output is empty.
 4. **Rotate at the source.** For each affected secret, generate a new credential at the originating system (DB, IDP, cloud provider, API issuer), then `echo "new-value" | dotsecenv --no-pinentry secret store SECRET_NAME`. Production-critical first.
 5. **Confirm.** `dotsecenv --no-pinentry vault doctor` + `dotsecenv --no-pinentry vault describe`.
@@ -186,7 +226,7 @@ When multiple vaults are configured, use `-v` to target a specific vault:
 
 | Error | Next step |
 |-------|-----------|
-| `GPG_ERR_NO_PIN_ENTRY` | Follow the pinentry handling above; wait for user action before retrying. |
+| `GPG_ERR_NO_PIN_ENTRY` | Follow the pinentry handling above; retry once the unlock check passes. |
 | Unknown flag `--no-pinentry` | Ask the user to upgrade dotsecenv; keep the flag on subsequent calls. |
 | Other GPG failure | Report the original diagnostics and investigate that failure. |
 | Command not found | Visit https://dotsecenv.com/tutorials/installation/. |
