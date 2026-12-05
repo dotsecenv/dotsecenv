@@ -14,6 +14,7 @@ _Unreleased_
 ### Features
 
 - `secret get` no longer warns about decrypting without a terminal. It warns at a terminal when your GPG key has no passphrase, and `vault doctor` reports key protection (`gpg_key_protection`) and the gpg-agent passphrase cache (`gpg_agent_cache`) (#558)
+- The Claude Code and Codex skills open a terminal window for the GPG unlock when a call fails with `GPG_ERR_NO_PIN_ENTRY`. You enter your passphrase there, out of the agent's reach, and the skill retries once the keys are unlocked. Without a desktop session it shows the command and waits (#567)
 
 ### Bug Fixes
 
