@@ -160,7 +160,7 @@ trust_dirs() {
 run_plugin() {
     local shell="$1" config_dir="$2" mock_path="$3" script="$4"
     if [[ "$shell" == "bash" ]]; then
-        DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -168,7 +168,7 @@ run_plugin() {
             $script
         " 2>&1 || true
     else
-        DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -206,7 +206,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -216,7 +216,7 @@ EOF
             echo \"\$DATABASE_HOST|\$DATABASE_PORT|\$APP_NAME\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -255,7 +255,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -265,7 +265,7 @@ EOF
             echo \"\$DB_PASSWORD\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -304,7 +304,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -314,7 +314,7 @@ EOF
             echo \"\$MY_API_KEY\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -353,7 +353,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -363,7 +363,7 @@ EOF
             echo \"VAR=\$MISSING_SECRET\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -404,7 +404,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -413,7 +413,7 @@ EOF
             _dotsecenv_chpwd_hook
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -488,7 +488,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -498,7 +498,7 @@ EOF
             echo \"\$PLAIN_VAR|\$SECRET_VAR\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -541,7 +541,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -552,7 +552,7 @@ EOF
             _dotsecenv_chpwd_hook
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -590,7 +590,7 @@ test_empty_secenv_no_message() {
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -600,7 +600,7 @@ test_empty_secenv_no_message() {
             echo MARKER
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -699,7 +699,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -709,7 +709,7 @@ EOF
             echo \"\$DATABASE_HOST|\$DATABASE_PORT\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -750,7 +750,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -760,7 +760,7 @@ EOF
             echo \"\$DOUBLE_QUOTED|\$SINGLE_QUOTED|\$UNQUOTED\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -804,7 +804,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -816,7 +816,7 @@ EOF
             echo \"\$DB_PASSWORD\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -858,7 +858,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -870,7 +870,7 @@ EOF
             echo \"VAR=\${DB_PASSWORD:-unset}\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -919,7 +919,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -931,7 +931,7 @@ EOF
             echo \"\$DB_PASSWORD|\$API_KEY\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -973,7 +973,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -987,7 +987,7 @@ EOF
             echo \"\$DB_PASSWORD\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1029,7 +1029,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1043,7 +1043,7 @@ EOF
             echo \"\$DB_PASSWORD\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1087,7 +1087,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1096,7 +1096,7 @@ EOF
             _dotsecenv_chpwd_hook
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1236,7 +1236,7 @@ MOCK_EOF
     if [[ "$shell" == "bash" ]]; then
         result=$("$BASH_BIN" -c "
             export PATH='$mock_dir:$PATH'
-            export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload'
+            export DOTSECENV_TRUSTED_DIRS_FILE='$TEMP_DIR/config_reload/trusted_dirs'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1256,7 +1256,7 @@ MOCK_EOF
     else
         result=$(zsh -i -f -c "
             export PATH='$mock_dir:$PATH'
-            export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload'
+            export DOTSECENV_TRUSTED_DIRS_FILE='$TEMP_DIR/config_reload/trusted_dirs'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/project'
@@ -1308,7 +1308,7 @@ EOF
     if [[ "$shell" == "bash" ]]; then
         result=$("$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
-            export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload_stack'
+            export DOTSECENV_TRUSTED_DIRS_FILE='$TEMP_DIR/config_reload_stack/trusted_dirs'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1326,7 +1326,7 @@ EOF
     else
         result=$(zsh -i -f -c "
             export PATH='$mock_path:$PATH'
-            export DOTSECENV_CONFIG_DIR='$TEMP_DIR/config_reload_stack'
+            export DOTSECENV_TRUSTED_DIRS_FILE='$TEMP_DIR/config_reload_stack/trusted_dirs'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
             cd '$test_dir/root'
@@ -1469,7 +1469,7 @@ test_load_crlf_empty_name_resolves() {
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1479,7 +1479,7 @@ test_load_crlf_empty_name_resolves() {
             echo \"\$API_KEY\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1655,7 +1655,7 @@ EOF
     # Enter, then trigger same-dir sync repeatedly with NO file change.
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1669,7 +1669,7 @@ EOF
             echo MARKER
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1712,7 +1712,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1728,7 +1728,7 @@ EOF
             echo \"DB=\${DB_PASSWORD:-unset}|API=\${API_KEY:-unset}\"
         " 2>&1 <<<y)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1772,7 +1772,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1785,7 +1785,7 @@ EOF
             echo \"DB=\${DB_PASSWORD:-unset}|API=\${API_KEY:-unset}\"
         " 2>&1 <<<y)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1830,7 +1830,7 @@ EOF
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1843,7 +1843,7 @@ EOF
             echo \"DB=\${DB_PASSWORD:-unset}|API=\${API_KEY:-unset}\"
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -i -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             _dotsecenv_autoload_allowed() { return 0; }
@@ -1886,7 +1886,7 @@ EOF
     mock_path=$(create_mock_dotsecenv)
 
     local result
-    result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+    result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
         export PATH='$mock_path:$PATH'
         source '$SHELL_DIR/_dotsecenv_core.sh'
         source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1929,7 +1929,7 @@ test_bash_prompt_hook_keeps_status() {
     # Run PROMPT_COMMAND as bash would before a prompt: once with nothing to
     # load, once after a directory change
     local result
-    result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+    result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
         export PATH='$mock_path:$PATH'
         PROMPT_COMMAND='echo last=\$?'
         source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1975,7 +1975,7 @@ test_noninteractive_silent() {
 
     local result
     if [[ "$shell" == "bash" ]]; then
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "$BASH_BIN" -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/_dotsecenv_core.sh'
             source '$SHELL_DIR/dotsecenv.plugin.bash'
@@ -1983,7 +1983,7 @@ test_noninteractive_silent() {
             echo MARKER
         " 2>&1)
     else
-        result=$(DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -f -c "
+        result=$(DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" zsh -f -c "
             export PATH='$mock_path:$PATH'
             source '$SHELL_DIR/dotsecenv.plugin.zsh'
             cd '$test_dir'
@@ -2024,7 +2024,7 @@ test_headless_no_autoload() {
     fi
 
     local result
-    result=$(cd "$test_dir" && DOTSECENV_CONFIG_DIR="$config_dir" DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "${shell_cmd[@]}" "
+    result=$(cd "$test_dir" && DOTSECENV_TRUSTED_DIRS_FILE="$config_dir/trusted_dirs" "${shell_cmd[@]}" "
         export PATH='$mock_path:$PATH'
         source '$SHELL_DIR/$plugin'
         cd /

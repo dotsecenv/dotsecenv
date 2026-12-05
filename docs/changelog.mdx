@@ -22,6 +22,10 @@ _Unreleased_
 
 ### Other
 
+- **Breaking**: the shell plugins no longer read `DOTSECENV_CONFIG_DIR`. Its only use was the default location of the trusted directories list, which `DOTSECENV_TRUSTED_DIRS_FILE` already sets. If you exported `DOTSECENV_CONFIG_DIR`, export `DOTSECENV_TRUSTED_DIRS_FILE=<that directory>/trusted_dirs` instead, or the plugin asks you to trust your directories again (#567)
+
+### Other
+
 - A dotsecenv release starts when a maintainer pushes its signed version tag. The release declaration assigns tagging to that manual step. (#554)
 - Website CI runs `make lint` (markdownlint and ESLint) before the build, so a lint error fails the pull request instead of only the local pre-push hook (#540)
 - The release bump runs `scripts/set-docs-version.py`, which sets the version that the Docs7 install and `version` examples in `docs/` write out (#542)
