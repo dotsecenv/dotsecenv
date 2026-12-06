@@ -119,7 +119,6 @@ function run_plugin
     set -l mock_path $argv[2]
     fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -146,7 +145,6 @@ function test_headless_no_autoload
 
     set result (cd "$test_dir"; and fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         cd /
@@ -181,7 +179,7 @@ function test_noninteractive_silent
     # TTY for trust prompt"; non-interactively it must stay silent.
     set result (fish --no-config -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config-noninteractive'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config-noninteractive/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         cd '$test_dir'
         echo MARKER
@@ -216,7 +214,7 @@ APP_NAME="My Application"' >"$test_dir/.secenv"
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -247,7 +245,7 @@ function test_parse_secret_same_name
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -278,7 +276,7 @@ function test_parse_secret_named
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -309,7 +307,7 @@ function test_missing_secret_warning
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -341,7 +339,7 @@ function test_missing_secret_error_deduped
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -406,7 +404,7 @@ SECRET_VAR={dotsecenv/API_KEY}' >"$test_dir/.secenv"
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -444,7 +442,6 @@ SVC_KEY={dotsecenv/API_KEY}' >"$test_dir/.secenv"
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -482,7 +479,6 @@ function test_empty_secenv_no_message
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -566,7 +562,7 @@ DATABASE_PORT=5432
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -599,7 +595,7 @@ UNQUOTED=helloworld' >"$test_dir/.secenv"
     trust_dirs "$TEMP_DIR/config" "$test_dir"
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$TEMP_DIR/config'
+        set -gx DOTSECENV_TRUSTED_DIRS_FILE '$TEMP_DIR/config/trusted_dirs'
         mkdir -p '$TEMP_DIR/config'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -639,7 +635,6 @@ function test_tree_scope_persist_in_subdir
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -676,7 +671,6 @@ function test_tree_scope_unload_on_leave
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -716,7 +710,6 @@ function test_tree_scope_nested_secenv
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -753,7 +746,6 @@ function test_tree_scope_sibling_navigation
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -790,7 +782,6 @@ function test_tree_scope_no_reload_from_subdir
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -829,7 +820,6 @@ function test_multiline_warning
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -1019,7 +1009,6 @@ function test_load_crlf_empty_name_resolves
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -1178,7 +1167,6 @@ function test_sync_no_new_keys_noop
 
     set result (fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -1215,7 +1203,6 @@ function test_sync_new_key_unload_integrity
 
     set result (echo y | fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end
@@ -1253,7 +1240,6 @@ function test_reload_ingests_new_key
 
     set result (echo y | fish --no-config -i -c "
         set -gx PATH '$mock_path' \$PATH
-        set -gx DOTSECENV_CONFIG_DIR '$config_dir'
         set -gx DOTSECENV_TRUSTED_DIRS_FILE '$config_dir/trusted_dirs'
         source '$SHELL_DIR/conf.d/dotsecenv.fish'
         function _dotsecenv_autoload_allowed; return 0; end

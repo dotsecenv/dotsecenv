@@ -12,15 +12,12 @@ end
 set -g _DOTSECENV_FISH_LOADED 1
 
 # Configuration (respect environment variables if already set)
-if not set -q DOTSECENV_CONFIG_DIR
-    if test -n "$XDG_CONFIG_HOME"
-        set -g DOTSECENV_CONFIG_DIR "$XDG_CONFIG_HOME/dotsecenv"
-    else
-        set -g DOTSECENV_CONFIG_DIR "$HOME/.config/dotsecenv"
-    end
-end
 if not set -q DOTSECENV_TRUSTED_DIRS_FILE
-    set -g DOTSECENV_TRUSTED_DIRS_FILE "$DOTSECENV_CONFIG_DIR/trusted_dirs"
+    if test -n "$XDG_CONFIG_HOME"
+        set -g DOTSECENV_TRUSTED_DIRS_FILE "$XDG_CONFIG_HOME/dotsecenv/trusted_dirs"
+    else
+        set -g DOTSECENV_TRUSTED_DIRS_FILE "$HOME/.config/dotsecenv/trusted_dirs"
+    end
 end
 set -g _DOTSECENV_SESSION_TRUSTED_DIRS
 set -g _DOTSECENV_SESSION_DENIED_DIRS
@@ -37,7 +34,7 @@ set -g _DOTSECENV_SOURCE_STACK
 
 # Ensure config directory exists
 function _dotsecenv_ensure_config_dir
-    test -d "$DOTSECENV_CONFIG_DIR"; or mkdir -p "$DOTSECENV_CONFIG_DIR"
+    mkdir -p (dirname "$DOTSECENV_TRUSTED_DIRS_FILE")
 end
 
 # Generate a hash for a directory path (for variable naming)

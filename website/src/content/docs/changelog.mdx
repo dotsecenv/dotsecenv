@@ -14,6 +14,7 @@ _Unreleased_
 ### Features
 
 - `secret get` no longer warns about decrypting without a terminal. It warns at a terminal when your GPG key has no passphrase, and `vault doctor` reports key protection (`gpg_key_protection`) and the gpg-agent passphrase cache (`gpg_agent_cache`) (#558)
+- The Claude Code and Codex skills open a terminal window for the GPG unlock when a call fails with `GPG_ERR_NO_PIN_ENTRY`. You enter your passphrase there, out of the agent's reach, and the skill retries once the keys are unlocked. Without a desktop session it shows the command and waits (#567)
 
 ### Bug Fixes
 
@@ -22,6 +23,7 @@ _Unreleased_
 
 ### Other
 
+- **Breaking**: the shell plugins no longer read `DOTSECENV_CONFIG_DIR`. Its only use was the default location of the trusted directories list, which `DOTSECENV_TRUSTED_DIRS_FILE` already sets. If you exported `DOTSECENV_CONFIG_DIR`, export `DOTSECENV_TRUSTED_DIRS_FILE=<that directory>/trusted_dirs` instead, or the plugin asks you to trust your directories again (#567)
 - A dotsecenv release starts when a maintainer pushes its signed version tag. The release declaration assigns tagging to that manual step. (#554)
 - Website CI runs `make lint` (markdownlint and ESLint) before the build, so a lint error fails the pull request instead of only the local pre-push hook (#540)
 - The release bump runs `scripts/set-docs-version.py`, which sets the version that the Docs7 install and `version` examples in `docs/` write out (#542)

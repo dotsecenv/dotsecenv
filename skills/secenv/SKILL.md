@@ -16,8 +16,8 @@ This skill teaches you how to read, write, and debug `.secenv` files and their r
 
 Include `--no-pinentry` when running dotsecenv from the agent, including
 commands in scripts and subprocesses. For `GPG_ERR_NO_PIN_ENTRY` or an
-unsupported flag, follow the bundled `secrets` skill. Stop for user action;
-do not drop the flag or load the shell plugin to bypass the failure.
+unsupported flag, follow the bundled `secrets` skill. Do not drop the flag
+or load the shell plugin to bypass the failure.
 
 ## .secenv File Format
 
