@@ -395,6 +395,8 @@ Get mode returns the value from the first configured vault that holds the secret
 - Namespaced: `namespace::KEY_NAME` (e.g., `myapp::DATABASE_URL`)
 - Non-namespaced: `KEY_NAME` (e.g., `DATABASE_URL`, `APP.DOMAIN.ORG`)
 
+Keys are case-insensitive and normalized: the namespace lowercases and the key name uppercases. A namespace takes lowercase letters, digits, and underscores; a key name takes uppercase letters, digits, underscores, and dots. Neither may be purely numeric or all underscores, a namespace cannot start or end with an underscore, a key name cannot end with an underscore or start or end with a dot, and neither may carry three underscores or two dots in a row. See [Key Naming Rules](/concepts/architecture#key-naming-rules).
+
 **Options:**
 
 | Flag | Description |
@@ -535,6 +537,8 @@ Keys are case-insensitive and normalized when stored:
 
 - Namespace part: lowercase
 - Key name part: UPPERCASE
+
+A namespace takes lowercase letters, digits, and underscores; a key name takes uppercase letters, digits, underscores, and dots. Neither may be purely numeric or all underscores, a namespace cannot start or end with an underscore, a key name cannot end with an underscore or start or end with a dot, and neither may carry three underscores or two dots in a row. See [Key Naming Rules](/concepts/architecture#key-naming-rules).
 
 The secret value is read from stdin. Use `-v` to specify which vault to store the secret in.
 
