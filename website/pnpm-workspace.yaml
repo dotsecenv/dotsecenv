@@ -5,5 +5,5 @@ allowBuilds:
 # eslint-plugin-mdx pulls @npmcli/map-workspaces@3, which pins vulnerable glob 10 and minimatch 9.
 # Drop these once that chain depends on glob >= 14.0.6 and minimatch >= 11.0.10 on its own.
 overrides:
-  "glob@<14.0.6": "^14.0.6"
+  "glob@<14.0.6": "^15.0.0"
   "minimatch@<11.0.10": "^11.0.10"
