@@ -38,6 +38,7 @@ jobs:
           - e2e-install.yml
           - ci-website.yml
           - lint-workflows.yml
+          - dependency-review.yml
     steps:
       - name: Wait for ${{ matrix.workflow }} on PR head
         env:

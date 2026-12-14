@@ -1,7 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "local>dotsecenv/.github",
-    "local>dotsecenv/.github:astro"
+    "github>MihaiBojin/renovate",
+    "github>MihaiBojin/renovate:automerge-non-major",
+    "github>MihaiBojin/renovate:mise-manual",
+    "github>MihaiBojin/renovate:astro"
   ]
 }
