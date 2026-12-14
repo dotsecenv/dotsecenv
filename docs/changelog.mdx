@@ -24,7 +24,7 @@ _Unreleased_
 - A dotsecenv release starts when a maintainer pushes its signed version tag. The release declaration assigns tagging to that manual step. (#554)
 - Website CI runs `make lint` (markdownlint and ESLint) before the build, so a lint error fails the pull request instead of only the local pre-push hook (#540)
 - The website forces glob 14.0.6+ and minimatch 11.0.10+ through pnpm overrides, clearing security alerts in its lint dependencies that Dependabot could not update (#586)
-- Renovate extends the shared `MihaiBojin/renovate` presets and merges green non-major updates on its own; majors and `mise.toml` pins still wait for review (#PR)
+- Renovate extends the shared `MihaiBojin/renovate` presets and merges green non-major updates on its own; majors and `mise.toml` pins still wait for review (#588)
 - The release bump runs `scripts/set-docs-version.py`, which sets the version that the Docs7 install and `version` examples in `docs/` write out (#542)
 - `make test-managers` copies the plugin into Oh My Zsh in local mode, as it already did for Oh My Bash, so the test passes from a linked git worktree (#543)
 - The plugin manager tests trust their test directory with a `<sha256> <dir>` entry, the format the plugin has read since #525, and print a failed container's output instead of exiting silently. The shell plugin tests pass when a git hook runs them (#541)
