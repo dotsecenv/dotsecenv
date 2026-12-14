@@ -4,8 +4,7 @@
 # Requires bash 5.2+ or zsh 5.0+
 
 # Configuration - use existing values if set, otherwise use defaults
-: "${DOTSECENV_CONFIG_DIR:=${XDG_CONFIG_HOME:-$HOME/.config}/dotsecenv}"
-: "${DOTSECENV_TRUSTED_DIRS_FILE:=${DOTSECENV_CONFIG_DIR}/trusted_dirs}"
+: "${DOTSECENV_TRUSTED_DIRS_FILE:=${XDG_CONFIG_HOME:-$HOME/.config}/dotsecenv/trusted_dirs}"
 
 # Session-level trust lists (arrays)
 declare -g -a _DOTSECENV_SESSION_TRUSTED_DIRS=()
@@ -26,7 +25,7 @@ declare -g -a _DOTSECENV_SOURCE_STACK=()
 
 # Ensure config directory exists
 _dotsecenv_ensure_config_dir() {
-    [[ -d "$DOTSECENV_CONFIG_DIR" ]] || mkdir -p "$DOTSECENV_CONFIG_DIR"
+    mkdir -p "$(dirname "$DOTSECENV_TRUSTED_DIRS_FILE")"
 }
 
 # Generate a hash for a directory path (for variable naming)

@@ -123,10 +123,15 @@ that needs pinentry returns `GPG_ERR_NO_PIN_ENTRY` with exit code `4`.
 Credentials held only by a pinentry program's external cache are unavailable
 through this path.
 
-The skill stops on this error and waits for user action. To prepare credentials
-for plugin retrieval, complete the [signing and decryption checks](#apply-and-verify)
-in your own terminal with the same GPG home (`GNUPGHOME`, if set), then tell
-the agent to retry. Each required key may need its own unlock.
+The skill stops on this error. When a desktop session runs on the same
+machine, it opens a terminal window that signs, encrypts and decrypts a
+throwaway string with your key, so you enter your passphrase there and the
+agent never reads it. That command reads no vault. The skill then checks with
+pinentry disabled until the keys are unlocked and retries the operation.
+
+Over SSH, in a container, or in a cloud session there is no window to open.
+The skill shows you the command instead and waits for you to run it in your
+own terminal with the same GPG home (`GNUPGHOME`, if set).
 
 You can also prepare secrets as environment variables before starting the
 agent. The [Claude Code guide](/guides/claude-code/) covers `.secenv` loading,

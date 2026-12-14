@@ -197,10 +197,11 @@ dotsecenv: refusing to load /path/.secenv - not owned by current user or root
 
 ## Configuration
 
-| Variable                      | Default                              | Description              |
-| ----------------------------- | ------------------------------------ | ------------------------ |
-| `DOTSECENV_CONFIG_DIR`        | `~/.config/dotsecenv`                | Configuration directory  |
-| `DOTSECENV_TRUSTED_DIRS_FILE` | `$DOTSECENV_CONFIG_DIR/trusted_dirs` | Trusted directories list |
+| Variable                      | Default                            | Description              |
+| ----------------------------- | ---------------------------------- | ------------------------ |
+| `DOTSECENV_TRUSTED_DIRS_FILE` | `~/.config/dotsecenv/trusted_dirs` | Trusted directories list |
+
+The default follows `XDG_CONFIG_HOME` when it is set. The dotsecenv config file is separate: the CLI reads its path from `-c` or `DOTSECENV_CONFIG`.
 
 ## Requirements
 
