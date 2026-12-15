@@ -20,7 +20,7 @@ behavior:
 ```
 
 <Aside type="note">
-  Admins can pin any of these settings system-wide via [security policies](/concepts/security-policies/) at `/etc/dotsecenv/policy.d/` (v0.6.0+). When a user value disagrees with policy, the policy value wins and dotsecenv prints a warning to stderr.
+  Admins can pin any of these settings system-wide via [security policies](/concepts/security-policies/) at `/etc/dotsecenv/policy.d/` (v0.6.0+). Policy sets a floor. It can turn a setting on, and dotsecenv prints a warning to stderr when that changes a user's value. It cannot turn off a setting the user turned on.
 </Aside>
 
 ## Available Settings
