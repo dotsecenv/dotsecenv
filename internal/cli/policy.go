@@ -161,6 +161,12 @@ func writePolicyListText(out *output.Handler, p policy.Policy) *Error {
 				filepath.Base(behaviorOrigins["behavior.restrict_to_configured_vaults"]),
 			))
 		}
+		if behavior.PostQuantumEncryption != "" {
+			out.WriteLine(fmt.Sprintf("    post_quantum_encryption: %v  [%s]",
+				behavior.PostQuantumEncryption,
+				filepath.Base(behaviorOrigins["behavior.post_quantum_encryption"]),
+			))
+		}
 	}
 
 	gpgProgram, gpgOrigin, _ := p.MergedGPGProgram()
@@ -175,7 +181,7 @@ func writePolicyListText(out *output.Handler, p policy.Policy) *Error {
 
 // hasBehaviorSet reports whether at least one BehaviorConfig sub-field is set.
 func hasBehaviorSet(b config.BehaviorConfig) bool {
-	return b.RequireExplicitVaultUpgrade != nil || b.RestrictToConfiguredVaults != nil
+	return b.RequireExplicitVaultUpgrade != nil || b.RestrictToConfiguredVaults != nil || b.PostQuantumEncryption != ""
 }
 
 // writePolicyListJSON emits the effective policy as raw JSON to stdout,
@@ -192,7 +198,7 @@ func writePolicyListJSON(stdout io.Writer, p policy.Policy) *Error {
 	}
 	type behaviorEntry struct {
 		Field  string `json:"field"`
-		Value  bool   `json:"value"`
+		Value  any    `json:"value"` // bool for toggles, string for post_quantum_encryption
 		Origin string `json:"origin"`
 	}
 	type gpgEntry struct {
@@ -243,6 +249,13 @@ func writePolicyListJSON(stdout io.Writer, p policy.Policy) *Error {
 				Field:  "restrict_to_configured_vaults",
 				Value:  *behavior.RestrictToConfiguredVaults,
 				Origin: filepath.Base(behaviorOrigins["behavior.restrict_to_configured_vaults"]),
+			})
+		}
+		if behavior.PostQuantumEncryption != "" {
+			data.Behavior = append(data.Behavior, behaviorEntry{
+				Field:  "post_quantum_encryption",
+				Value:  string(behavior.PostQuantumEncryption),
+				Origin: filepath.Base(behaviorOrigins["behavior.post_quantum_encryption"]),
 			})
 		}
 		gpgProgram, gpgOrigin, _ := p.MergedGPGProgram()

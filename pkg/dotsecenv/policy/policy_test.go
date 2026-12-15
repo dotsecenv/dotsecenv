@@ -1086,3 +1086,84 @@ func TestApply_NoVaultPolicy_VaultsUnchanged(t *testing.T) {
 		t.Errorf("expected vaults unchanged when policy has no vault constraint, got %v", out.Vault)
 	}
 }
+
+// --- behavior.post_quantum_encryption ---
+
+func TestLoadFromDir_PostQuantumEncryption(t *testing.T) {
+	dir := t.TempDir()
+	writeFragment(t, dir, "00.yaml", "behavior:\n  post_quantum_encryption: require\n")
+	pol, _, err := loadFromDir(dir, secureStat(0))
+	if err != nil {
+		t.Fatalf("loadFromDir: %v", err)
+	}
+	if got := pol.Fragments[0].Behavior.PostQuantumEncryption; got != config.PostQuantumRequire {
+		t.Errorf("expected require, got %q", got)
+	}
+}
+
+func TestLoadFromDir_PostQuantumEncryption_UnknownValueIsMalformed(t *testing.T) {
+	dir := t.TempDir()
+	writeFragment(t, dir, "00.yaml", "behavior:\n  post_quantum_encryption: required\n")
+	_, _, err := loadFromDir(dir, secureStat(0))
+	if !errors.Is(err, ErrMalformedFragment) {
+		t.Fatalf("expected ErrMalformedFragment, got %v", err)
+	}
+}
+
+func TestMergedBehavior_PostQuantumEncryption_LastFragmentWins(t *testing.T) {
+	p := Policy{Fragments: []Fragment{
+		{Path: "00.yaml", Behavior: config.BehaviorConfig{PostQuantumEncryption: config.PostQuantumRequire}},
+		{Path: "50.yaml"},
+		{Path: "99.yaml", Behavior: config.BehaviorConfig{PostQuantumEncryption: config.PostQuantumWarn}},
+	}}
+	b, origins, conflicts := p.MergedBehavior()
+	if b.PostQuantumEncryption != config.PostQuantumWarn {
+		t.Errorf("expected last fragment's warn, got %q", b.PostQuantumEncryption)
+	}
+	if origins["behavior.post_quantum_encryption"] != "99.yaml" {
+		t.Errorf("expected origin 99.yaml, got %q", origins["behavior.post_quantum_encryption"])
+	}
+	if len(conflicts) != 1 || !strings.Contains(conflicts[0], "policy conflict on behavior.post_quantum_encryption") {
+		t.Errorf("expected one conflict warning, got %v", conflicts)
+	}
+}
+
+func TestApply_PostQuantumEncryption_StricterWins(t *testing.T) {
+	tests := []struct {
+		name            string
+		user, pol, want config.PostQuantumLevel
+		wantWarning     bool
+	}{
+		{"policy raises user", config.PostQuantumWarn, config.PostQuantumRequire, config.PostQuantumRequire, true},
+		{"policy raises explicit off", config.PostQuantumOff, config.PostQuantumWarn, config.PostQuantumWarn, true},
+		{"user stricter than policy", config.PostQuantumRequire, config.PostQuantumWarn, config.PostQuantumRequire, false},
+		{"user stricter than policy off", config.PostQuantumWarn, config.PostQuantumOff, config.PostQuantumWarn, false},
+		{"user unset takes policy", "", config.PostQuantumWarn, config.PostQuantumWarn, false},
+		{"same value", config.PostQuantumRequire, config.PostQuantumRequire, config.PostQuantumRequire, false},
+		{"policy unset keeps user", config.PostQuantumWarn, "", config.PostQuantumWarn, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := config.Config{Behavior: config.BehaviorConfig{PostQuantumEncryption: tt.user}}
+			// gpg.program keeps the policy non-empty when the level is unset.
+			p := Policy{Fragments: []Fragment{{
+				Path:     "00.yaml",
+				Behavior: config.BehaviorConfig{PostQuantumEncryption: tt.pol},
+				GPG:      config.GPGConfig{Program: "/usr/bin/gpg"},
+			}}}
+			out, warnings := Apply(cfg, p)
+			if out.Behavior.PostQuantumEncryption != tt.want {
+				t.Errorf("effective level %q, want %q", out.Behavior.PostQuantumEncryption, tt.want)
+			}
+			warned := false
+			for _, w := range warnings {
+				if strings.Contains(w, "policy overrides user behavior.post_quantum_encryption") {
+					warned = true
+				}
+			}
+			if warned != tt.wantWarning {
+				t.Errorf("override warning = %v, want %v (warnings: %v)", warned, tt.wantWarning, warnings)
+			}
+		})
+	}
+}

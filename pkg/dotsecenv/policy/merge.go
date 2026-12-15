@@ -174,6 +174,9 @@ var behaviorFields = []behaviorField{
 	},
 }
 
+// postQuantumField is the origin and warning name of the post-quantum level.
+const postQuantumField = "behavior.post_quantum_encryption"
+
 // MergedBehavior returns the cross-fragment merged behavior.* fields.
 // Each sub-field independently uses last-fragment-to-set wins; nil = not set.
 // Returns the merged BehaviorConfig, per-field-name origin (which fragment
@@ -208,6 +211,23 @@ func (p Policy) MergedBehavior() (b config.BehaviorConfig, origins map[string]st
 			fld.set(&b, currentValue)
 			origins[fld.name] = currentOrigin
 		}
+	}
+
+	// behavior.post_quantum_encryption is a level, not a toggle, and merges
+	// the same way: the last fragment to set it wins.
+	for _, frag := range p.Fragments {
+		level := frag.Behavior.PostQuantumEncryption
+		if level == "" {
+			continue
+		}
+		if b.PostQuantumEncryption != "" && level != b.PostQuantumEncryption {
+			conflicts = append(conflicts, fmt.Sprintf(
+				"policy conflict on %s: overridden to %v by %s; previous value %v from %s",
+				postQuantumField, level, frag.Path, b.PostQuantumEncryption, origins[postQuantumField],
+			))
+		}
+		b.PostQuantumEncryption = level
+		origins[postQuantumField] = frag.Path
 	}
 	return b, origins, conflicts
 }

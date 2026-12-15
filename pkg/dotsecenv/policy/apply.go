@@ -19,7 +19,8 @@ import (
 // Behavior semantics (stricter wins): a policy `behavior.*` value is a floor.
 // `true` is the stricter value, so a policy `true` replaces a user `false`
 // with a "policy overrides user X" warning, and a policy `false` leaves a
-// user `true` alone with no warning.
+// user `true` alone with no warning. `post_quantum_encryption` is ordered
+// off < warn < require and follows the same rule.
 //
 // gpg.program semantics (policy overrides user): paths have no order, so the
 // policy value replaces the user's. A different value emits a "policy
@@ -93,6 +94,17 @@ func applyBehaviorFloor(user, pol config.BehaviorConfig, polOrigins map[string]s
 		}
 		fld.set(&user, polVal)
 	}
+
+	// The post-quantum level is ordered off < warn < require.
+	userLevel := user.PostQuantumEncryption
+	effective := config.StricterPostQuantum(userLevel, pol.PostQuantumEncryption)
+	if userLevel != "" && effective != userLevel {
+		warnings = append(warnings, fmt.Sprintf(
+			"policy overrides user %s: user value %v replaced by %v from %s",
+			postQuantumField, userLevel, effective, polOrigins[postQuantumField],
+		))
+	}
+	user.PostQuantumEncryption = effective
 	return user, warnings
 }
 

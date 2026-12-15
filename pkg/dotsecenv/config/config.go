@@ -24,7 +24,7 @@ type GPGConfig struct {
 }
 
 // BehaviorConfig holds granular behavior settings.
-// All fields are *bool to distinguish between "not set" (nil) and "explicitly false".
+// The toggles are *bool to distinguish between "not set" (nil) and "explicitly false".
 type BehaviorConfig struct {
 	// RequireExplicitVaultUpgrade when true prevents automatic vault format upgrades.
 	// Users upgrade with `dotsecenv vault doctor`.
@@ -32,6 +32,10 @@ type BehaviorConfig struct {
 
 	// RestrictToConfiguredVaults when true ignores CLI -v flags and uses only config vaults.
 	RestrictToConfiguredVaults *bool `yaml:"restrict_to_configured_vaults,omitempty"`
+
+	// PostQuantumEncryption sets how strictly post-quantum encryption is
+	// enforced: off (default), warn or require. Empty means not set.
+	PostQuantumEncryption PostQuantumLevel `yaml:"post_quantum_encryption,omitempty"`
 }
 
 // Login represents authenticated login state with cryptographic proof.
