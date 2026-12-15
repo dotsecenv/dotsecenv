@@ -42,6 +42,7 @@
           "concepts/audit-trail",
           "concepts/behavior-settings",
           "concepts/security-policies",
+          "concepts/post-quantum",
           "concepts/key-scope",
           "concepts/compliance",
           "concepts/comparison"

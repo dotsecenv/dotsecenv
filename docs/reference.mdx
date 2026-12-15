@@ -243,7 +243,7 @@ unfamiliar with GPG.
 |------|-------------|
 | `--name` | Your full name (prompts if not provided) |
 | `--email` | Your email address (prompts if not provided) |
-| `--algo` | Key algorithm: `P384` (default), `P521`, `ED25519`, `RSA4096` (legacy) |
+| `--algo` | Key algorithm: `P384` (default), `P521`, `ED25519`, `RSA4096` (legacy), `P384-MLKEM768` or `ED25519-MLKEM768` (experimental, post-quantum) |
 | `--template` | Output GPG batch template instead of generating key |
 | `--no-passphrase` | Create key without passphrase protection (for CI/automation only) |
 
@@ -261,12 +261,16 @@ template and modify the `Expire-Date` field before generating.
 | `P521` | NIST P-521: ECDSA signing, ECDH encryption |
 | `ED25519` | EdDSA signing, X25519 encryption. X25519 is not NIST-approved |
 | `RSA4096` (legacy) | RSA 4096-bit key. Not in the default `approved_algorithms` |
+| `P384-MLKEM768` (experimental) | ECDSA P-384 signing, ML-KEM-768+X25519 post-quantum encryption |
+| `ED25519-MLKEM768` (experimental) | EdDSA signing, ML-KEM-768+X25519 post-quantum encryption |
 
 `P384` is the default because NIST approves both of its algorithms: ECDSA for signatures (FIPS 186-5) and ECDH for encryption. `ED25519` signatures are FIPS 186-5 approved too, but FIPS 140-3 does not approve its X25519 encryption subkey for key agreement.
 
 RSA is legacy. OpenPGP encrypts to RSA keys with PKCS #1 v1.5 padding, which Go deprecated in 1.26, so the default config rejects `--algo RSA4096` and the error explains how to opt in. With RSA allowed, `identity create` still prints a warning before generating the key. See [RSA keys are legacy](/concepts/compliance#rsa-keys-are-legacy).
 
 **Algorithm validation:**
+
+The two `MLKEM768` algorithms create a post-quantum identity. They need GnuPG 2.5.25 or later, and `--template` is not available for them: `gpg` cannot generate these keys, so dotsecenv generates the key and imports it into `gpg`. The secret key cannot be exported from `gpg` afterwards. See [Post-Quantum Encryption](/concepts/post-quantum).
 
 The requested algorithm must be allowed by your configuration's `approved_algorithms`
 setting. If you request an algorithm that isn't enabled, you'll see an error:

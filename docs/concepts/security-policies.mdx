@@ -93,6 +93,7 @@ The merged `gpg.program` replaces whatever the user wrote. A merged `behavior.*`
 |---|---|
 | `behavior.require_explicit_vault_upgrade` | Force users to run `vault doctor` rather than auto-upgrading |
 | `behavior.restrict_to_configured_vaults` | Reject `-v` flags; only honor vaults from config |
+| `behavior.post_quantum_encryption` | Level of [post-quantum encryption](/concepts/post-quantum) to insist on: `off`, `warn` or `require` |
 | `gpg.program` | Pin the GPG binary path (e.g. `/usr/bin/gpg`) |
 
 If two fragments disagree on a scalar, dotsecenv prints a `policy conflict` warning so admins notice the disagreement. The conflict still resolves (last-set wins), but the warning is the breadcrumb to fix it.
@@ -108,6 +109,8 @@ For behavior toggles, "unset" and "set to `false`" are different things. A fragm
 This matters when you compose fragments. If you want `99-overrides.yaml` to relax a setting back to `false`, write it explicitly. An omission will not undo an earlier `true`.
 
 That `false` relaxes the policy, not the user. A user who set the toggle to `true` in their own config keeps it.
+
+`behavior.post_quantum_encryption` follows the same rule with three levels, where `off` is the least strict and `require` the strictest. Between fragments the last one to set it wins. Between the merged policy and the user config the stricter level applies.
 
 ## Writing fragments
 
@@ -127,6 +130,7 @@ approved_vault_paths:   # allow-list
 behavior:               # scalars
   require_explicit_vault_upgrade:
   restrict_to_configured_vaults:
+  post_quantum_encryption:
 gpg:                    # scalar
   program:
 ```

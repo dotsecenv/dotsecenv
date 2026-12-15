@@ -1,0 +1,120 @@
+---
+title: Post-Quantum Encryption
+description: Encrypt secrets to ML-KEM-768+X25519 subkeys (RFC 9980) and enforce it with one setting.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<Aside type="caution" title="Experimental">
+  Post-quantum support needs GnuPG 2.5.25 or later and depends on parts of GnuPG and of the Go OpenPGP library that are new. Read [Known risks](#known-risks) before you rely on it.
+</Aside>
+
+A vault committed to a repository is ciphertext that anyone with read access can copy today and keep. If a quantum computer later breaks X25519, ECDH or RSA, every value encrypted to those keys becomes readable. Post-quantum encryption protects the values you encrypt from now on against that attack.
+
+## What dotsecenv supports
+
+dotsecenv encrypts to ML-KEM-768+X25519 subkeys, OpenPGP algorithm 35 from [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.txt). The subkey is a hybrid: it combines ML-KEM-768 (FIPS 203) with X25519, and an attacker has to break both to read a value.
+
+Signatures stay classical. Vault entries, login proofs and commits are signed with the identity's ECDSA or EdDSA primary key. RFC 9980 defines post-quantum signatures only for v6 keys, and GnuPG does not create those yet. Forging a signature needs a quantum computer at the time of the forgery, so stored signatures are not exposed the way stored ciphertext is.
+
+dotsecenv does not support ML-KEM-1024+X448, v6 keys, GnuPG's own Kyber format, or post-quantum keys on smartcards.
+
+## Requirements
+
+A machine that holds a post-quantum identity needs GnuPG 2.5.25 or later. GnuPG 2.5.24 leaves half of the secret key without a passphrase.
+
+GnuPG reads RFC 9980 keys only with its `--allow-9980` option. dotsecenv passes the option on its own `gpg` calls when the configured `gpg` is 2.5.25 or later. It does not write to `gpg.conf`. If you run `gpg` yourself against one of these keys, add the option:
+
+```bash
+gpg --allow-9980 --list-keys <FINGERPRINT>
+```
+
+## Create a post-quantum identity
+
+```bash
+dotsecenv identity create --algo P384-MLKEM768
+```
+
+| Algorithm | Signing key | Encryption subkey |
+|-----------|-------------|-------------------|
+| `P384-MLKEM768` | ECDSA P-384 | ML-KEM-768+X25519 |
+| `ED25519-MLKEM768` | EdDSA Ed25519 | ML-KEM-768+X25519 |
+
+The key has no classical encryption subkey, so nothing can encrypt to it without post-quantum protection. `approved_algorithms` is checked against the signing key's algorithm.
+
+GnuPG 2.5.25 cannot generate a key in this shape that other OpenPGP software reads, so dotsecenv creates it:
+
+1. dotsecenv generates the key in its own process.
+2. It pipes the secret key to `gpg --import`. dotsecenv never writes the key to disk.
+3. `gpg` asks for a new passphrase three times, once for the signing key and once for each half of the subkey. Enter the same passphrase each time.
+4. dotsecenv asks `gpg-agent` whether every part of the key is now protected.
+5. dotsecenv encrypts a test message and has `gpg` decrypt it, then has `gpg` sign a message and verifies the signature. `gpg` may ask for the passphrase once more here.
+
+If a step after the import fails, dotsecenv deletes the key from `gpg` again. Cancelling the passphrase prompt counts as a failure.
+
+`--no-passphrase` skips steps 3 and 4. `--template` is not available for these algorithms, because there is no `gpg` template that produces the key.
+
+After that, [log in](/reference/#login) and add the identity to your vaults as you would with any other key.
+
+## Enforce it
+
+One setting controls how strictly dotsecenv insists on post-quantum encryption:
+
+```yaml
+behavior:
+  post_quantum_encryption: warn   # off (default), warn, or require
+```
+
+| | `off` | `warn` | `require` |
+|---|---|---|---|
+| Subkey used when a recipient has both kinds | Classical | Post-quantum | Post-quantum |
+| Recipient without a post-quantum subkey | Accepted | Warning | Encryption fails |
+| `login` or `identity add` with a key that has no post-quantum subkey | Accepted | Warning | Error |
+| `gpg` older than 2.5.25 | Not checked | Warning | Error |
+| Reading a value encrypted without post-quantum protection | Not checked | Warning | Warning |
+
+A recipient that has only a post-quantum subkey is encrypted to with it at every level.
+
+Reading never fails because of this setting, so `require` cannot lock you out of values you already have. `dotsecenv validate` marks each stored value that has no post-quantum protection. A value counts as protected only when every recipient it was encrypted to used a post-quantum subkey.
+
+The setting also works in a [policy fragment](/concepts/security-policies/). When the user config and the policy disagree, the stricter level applies.
+
+## Move a vault to post-quantum
+
+1. Set `post_quantum_encryption: warn`.
+2. Each person creates a post-quantum identity, logs in with it, and is added to the vault with `identity add`.
+3. Share every secret to the new identities with `secret share`, then remove the classical identities with `secret revoke`.
+4. Run `dotsecenv validate` and store again each secret it marks.
+5. Set `post_quantum_encryption: require`.
+
+Do steps 2 to 4 under `warn`. Under `require`, a write fails while any recipient of the secret still lacks a post-quantum subkey.
+
+<Aside type="caution" title="Append-only contract">
+  Re-encrypting adds a new value. The earlier values stay in the vault and in `git` history, encrypted classically. If a secret has to survive a future quantum attacker, rotate it at its source.
+</Aside>
+
+## Commit signing on GitHub
+
+A post-quantum identity signs commits with its classical primary key. GitHub rejects the upload of a public key that carries the ML-KEM subkey and accepts the same key without it:
+
+```bash
+gpg --armor --export-filter drop-subkey='usage =~ e' --export <FINGERPRINT>
+```
+
+Paste that output under **Settings → SSH and GPG keys → New GPG key**.
+
+## Known risks
+
+The private key is generated outside `gpg`. It exists in dotsecenv's memory until the import returns. dotsecenv clears its copy afterwards, but Go does not guarantee that memory is wiped.
+
+Between the import and the passphrase step, `gpg` holds the key on disk without a passphrase. If dotsecenv is killed in that window, the unprotected key stays in `gpg`. Delete it with `gpg --allow-9980 --delete-secret-and-public-key <FINGERPRINT>`.
+
+`gpg` asks for the passphrase of each key part separately and does not check that the three match, so enter the same one each time.
+
+`gpg --export-secret-keys` leaves the post-quantum subkey out, prints no error, and exits 0. The secret key therefore cannot be backed up or moved to another machine. Share each secret with at least one other identity, so that losing a machine does not lose the secret.
+
+The ML-KEM code in the Go OpenPGP library is labelled experimental by its authors, and the cryptography library under it is offered without a guarantee.
+
+The GnuPG manual discourages `--allow-9980`, because its maintainers favour their own Kyber format. A later GnuPG release could change how these keys are handled. The self-test at creation checks the `gpg` you have.
+
+Creation, decryption and signing were tested on Linux builds of GnuPG 2.5.25, with both the `keyboxd` and the `pubring.kbx` key stores. macOS and Windows builds of GnuPG 2.5 were not tested.

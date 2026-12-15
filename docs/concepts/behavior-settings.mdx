@@ -14,6 +14,7 @@ Behavior settings are configured in your `~/.config/dotsecenv/config.yaml` file 
 behavior:
   require_explicit_vault_upgrade: false
   restrict_to_configured_vaults: false
+  post_quantum_encryption: off
 ```
 
 <Note>
@@ -62,6 +63,25 @@ Controls whether CLI `-v` flags can override vaults specified in the configurati
 behavior:
   restrict_to_configured_vaults: true
 ```
+
+### `post_quantum_encryption`
+
+Controls how strictly dotsecenv insists on post-quantum encryption (ML-KEM-768+X25519 subkeys). `warn` and `require` need GnuPG 2.5.25 or later.
+
+| Value | Behavior |
+|-------|----------|
+| `off` (default) | Encrypts to a recipient's classical subkey when it has one. Nothing is checked |
+| `warn` | Encrypts to post-quantum subkeys where a recipient has one, and warns about recipients, identities, stored values and `gpg` releases that are not post-quantum |
+| `require` | As `warn`, but encryption fails for a recipient without a post-quantum subkey, `login` and `identity add` refuse a key without one, and dotsecenv refuses to run with a `gpg` older than 2.5.25 |
+
+Reading a value never fails because of this setting. Under `warn` and `require` it prints a warning, and `dotsecenv validate` marks the values that have no post-quantum protection.
+
+```yaml
+behavior:
+  post_quantum_encryption: require
+```
+
+See [Post-Quantum Encryption](/concepts/post-quantum) for how to create a post-quantum identity and move a vault over.
 
 ## Default Behaviors
 
