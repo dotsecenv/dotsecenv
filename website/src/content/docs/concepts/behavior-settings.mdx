@@ -74,7 +74,7 @@ Controls how strictly dotsecenv insists on post-quantum encryption (ML-KEM-768+X
 | Value | Behavior |
 |-------|----------|
 | `off` (default) | Encrypts to a recipient's classical subkey when it has one. Nothing is checked |
-| `warn` | Encrypts to post-quantum subkeys where a recipient has one, and warns about recipients, identities, stored values and `gpg` releases that are not post-quantum |
+| `warn` | Encrypts to a recipient's post-quantum subkey when it has one. Warns about a recipient or identity without such a subkey, a stored value without post-quantum protection, and a `gpg` older than 2.5.25 |
 | `require` | As `warn`, but encryption fails for a recipient without a post-quantum subkey, `login` and `identity add` refuse a key without one, and dotsecenv refuses to run with a `gpg` older than 2.5.25 |
 
 Reading a value never fails because of this setting. Under `warn` and `require` it prints a warning, and `dotsecenv validate` marks the values that have no post-quantum protection.
