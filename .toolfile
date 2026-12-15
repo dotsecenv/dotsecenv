@@ -1,0 +1,5 @@
+# Settings for developer tools: https://github.com/toolfile/toolfile
+
+[release]
+# /release:propose may offer a release of what has landed on main since the last tag.
+auto = true
