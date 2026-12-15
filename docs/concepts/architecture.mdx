@@ -140,6 +140,35 @@ api::JWT_SECRET         → API service JWT secret
 
 Namespaces give you environment isolation, organizational clarity, and bulk operations like `prod::*`.
 
+Namespaces are case-insensitive and normalize on store: the namespace lowercases, the key name uppercases.
+
+### Key Naming Rules
+
+A secret key is either namespaced, `namespace::KEY_NAME`, or plain, `KEY_NAME`. Keys are case-insensitive on input and normalize to that form when stored. dotsecenv rejects a key at `secret store` time when it breaks these rules:
+
+- The separator is exactly `::`. A single `:` or `:::` is an error.
+- Only one `::` is allowed, and neither side may be empty.
+- A namespace may contain lowercase letters, digits, and underscores, and must hold at least one letter.
+- A key name may contain uppercase letters, digits, underscores, and dots, and must hold at least one letter.
+- Neither part may be purely numeric, nor consist only of underscores.
+- A namespace cannot start or end with an underscore.
+- A key name cannot end with an underscore.
+- A key name cannot start or end with a dot, and cannot contain two dots in a row.
+- Neither part may contain three or more underscores in a row.
+
+```text
+prod::DATABASE_URL     valid
+DATABASE_URL           valid
+APP.DOMAIN.ORG         valid (dots in the key name)
+prod::DB.URL           valid
+db::_URL               invalid (namespace ends with underscore)
+prod::URL_             invalid (key name ends with underscore)
+prod::A.B..C           invalid (consecutive dots)
+prod::A___B            invalid (three consecutive underscores)
+123::KEY               invalid (namespace starts with a digit)
+:KEY                   invalid (single colon)
+```
+
 ---
 
 ## Encrypted Value Structure
