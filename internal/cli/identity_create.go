@@ -92,6 +92,11 @@ func identityCreateCore(opts IdentityCreateOptions, cfg *config.Config, io *iden
 	if postQuantum && opts.TemplateOnly {
 		return NewError(fmt.Sprintf("--template is not available for %s: gpg cannot generate this key, so dotsecenv generates it and there is no template", opts.Algorithm), ExitGeneralError)
 	}
+	if postQuantum && !gpg.SupportsPostQuantum() {
+		minimum := gpg.MinPostQuantumVersion
+		return NewError(fmt.Sprintf("%s needs GnuPG %d.%d.%d or later, and the configured gpg is older or did not report a version",
+			opts.Algorithm, minimum[0], minimum[1], minimum[2]), ExitGPGError)
+	}
 
 	// Validate --no-passphrase requires --name and --email
 	if opts.NoPassphrase && (opts.Name == "" || opts.Email == "") {
