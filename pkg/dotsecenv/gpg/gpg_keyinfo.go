@@ -15,16 +15,26 @@ func (c *GPGClient) HasUnprotectedEncryptionKey(fingerprint string) (bool, error
 	if err != nil {
 		return false, fmt.Errorf("failed to list secret keys for %s: %w", fingerprint, err)
 	}
-	for _, grip := range encryptionKeygrips(string(listing)) {
-		info, err := exec.Command("gpg-connect-agent", "--no-autostart", "KEYINFO "+grip, "/bye").Output()
+	for _, grip := range secretKeygrips(string(listing), true) {
+		protection, err := keygripProtection(grip)
 		if err != nil {
-			return false, fmt.Errorf("failed to query gpg-agent for keygrip %s: %w", grip, err)
+			return false, err
 		}
-		if keyinfoProtection(string(info)) == "C" {
+		if protection == "C" {
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+// keygripProtection asks gpg-agent how the secret key with this keygrip is
+// protected. See keyinfoProtection for the values.
+func keygripProtection(grip string) (string, error) {
+	info, err := exec.Command("gpg-connect-agent", "--no-autostart", "KEYINFO "+grip, "/bye").Output()
+	if err != nil {
+		return "", fmt.Errorf("failed to query gpg-agent for keygrip %s: %w", grip, err)
+	}
+	return keyinfoProtection(string(info)), nil
 }
 
 // AgentCacheTTLs returns gpg-agent's default-cache-ttl and max-cache-ttl in
@@ -37,10 +47,11 @@ func (c *GPGClient) AgentCacheTTLs() (defaultTTL, maxTTL string, err error) {
 	return gpgconfOption(string(out), "default-cache-ttl"), gpgconfOption(string(out), "max-cache-ttl"), nil
 }
 
-// encryptionKeygrips returns the keygrips of the secret keys in a
-// `--with-colons --with-keygrip --list-secret-keys` listing whose own
-// capabilities include encryption.
-func encryptionKeygrips(listing string) []string {
+// secretKeygrips returns the keygrips of the secret keys in a
+// `--with-colons --with-keygrip --list-secret-keys` listing. With
+// encryptionOnly it returns only those of keys whose own capabilities
+// include encryption.
+func secretKeygrips(listing string, encryptionOnly bool) []string {
 	var grips []string
 	encrypts := false
 	for line := range strings.SplitSeq(listing, "\n") {
@@ -50,7 +61,7 @@ func encryptionKeygrips(listing string) []string {
 			// Field 12 holds the key's own capabilities in lower case.
 			encrypts = len(fields) > 11 && strings.Contains(fields[11], "e")
 		case "grp":
-			if encrypts && len(fields) > 9 && fields[9] != "" {
+			if (encrypts || !encryptionOnly) && len(fields) > 9 && fields[9] != "" {
 				// A composite (ML-KEM) subkey lists one keygrip per half.
 				grips = append(grips, strings.Split(fields[9], ",")...)
 			}

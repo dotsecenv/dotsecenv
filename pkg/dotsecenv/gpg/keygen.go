@@ -16,6 +16,12 @@ const (
 	AlgoRSA4096 KeyAlgorithm = "RSA4096"
 	AlgoP384    KeyAlgorithm = "P384"
 	AlgoP521    KeyAlgorithm = "P521"
+
+	// Experimental: a classical signing primary key with one
+	// ML-KEM-768+X25519 (RFC 9980) encryption subkey. dotsecenv generates
+	// these itself, see CreatePostQuantumKey.
+	AlgoED25519MLKEM768 KeyAlgorithm = "ED25519-MLKEM768"
+	AlgoP384MLKEM768    KeyAlgorithm = "P384-MLKEM768"
 )
 
 // AlgorithmInfo contains the GPG batch template parameters for an algorithm.
@@ -31,6 +37,8 @@ type AlgorithmInfo struct {
 	AlgoFamily string // "ECC", "EdDSA", or "RSA"
 	Curve      string // Curve name for validation (e.g., "P-384", "Ed25519")
 	Bits       int    // Bit length for validation
+	// PostQuantum marks an algorithm that has no gpg batch template.
+	PostQuantum bool
 }
 
 // SupportedAlgorithms maps algorithm flag values to their GPG parameters.
@@ -70,6 +78,9 @@ var SupportedAlgorithms = map[KeyAlgorithm]AlgorithmInfo{
 		Curve:       "P-521",
 		Bits:        521,
 	},
+	// For validation these count as their primary key's algorithm.
+	AlgoED25519MLKEM768: {AlgoFamily: "EdDSA", Curve: "Ed25519", Bits: 255, PostQuantum: true},
+	AlgoP384MLKEM768:    {AlgoFamily: "ECC", Curve: "P-384", Bits: 384, PostQuantum: true},
 }
 
 // DefaultAlgorithm is the default algorithm for key generation (P384 for FIPS compliance).
@@ -93,8 +104,12 @@ func ParseAlgorithm(algo string) (KeyAlgorithm, error) {
 		return AlgoP384, nil
 	case "P521":
 		return AlgoP521, nil
+	case "ED25519-MLKEM768":
+		return AlgoED25519MLKEM768, nil
+	case "P384-MLKEM768":
+		return AlgoP384MLKEM768, nil
 	default:
-		return "", fmt.Errorf("unsupported algorithm: %s\nSupported algorithms: P384 (default), P521, ED25519, RSA4096 (legacy)", algo)
+		return "", fmt.Errorf("unsupported algorithm: %s\n%s", algo, GetSupportedAlgorithmsString())
 	}
 }
 
@@ -124,6 +139,9 @@ func GenerateKeyTemplate(algo KeyAlgorithm, name, email string, opts *KeyTemplat
 	info, ok := SupportedAlgorithms[algo]
 	if !ok {
 		return "", fmt.Errorf("unsupported algorithm: %s", algo)
+	}
+	if info.PostQuantum {
+		return "", fmt.Errorf("%s has no gpg template: gpg cannot generate this key, so dotsecenv generates it", algo)
 	}
 
 	var sb strings.Builder
@@ -179,7 +197,7 @@ func GenerateKeyTemplate(algo KeyAlgorithm, name, email string, opts *KeyTemplat
 
 // GetSupportedAlgorithmsString returns a human-readable list of supported algorithms.
 func GetSupportedAlgorithmsString() string {
-	return "Supported algorithms: P384 (default), P521, ED25519, RSA4096 (legacy)"
+	return "Supported algorithms: P384 (default), P521, ED25519, RSA4096 (legacy), P384-MLKEM768 and ED25519-MLKEM768 (experimental, post-quantum)"
 }
 
 // GenerateKey creates a key from a GPG batch template under this client's

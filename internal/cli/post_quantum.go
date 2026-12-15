@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
@@ -65,4 +66,37 @@ func valueLacksPostQuantum(value *vault.SecretValue) bool {
 	}
 	postQuantum, err := gpg.IsPostQuantumCiphertext(ciphertext)
 	return err == nil && !postQuantum
+}
+
+// postQuantumDocsURL explains post-quantum identities and their known risks.
+const postQuantumDocsURL = "https://dotsecenv.com/concepts/post-quantum/"
+
+// createPostQuantumIdentity creates an experimental post-quantum identity.
+// dotsecenv generates the key and imports it into gpg, because gpg cannot
+// generate a key that RFC 9980 allows.
+func createPostQuantumIdentity(algo gpg.KeyAlgorithm, name, email string, opts IdentityCreateOptions, io *identityCreateIO, hasConfig bool) *Error {
+	_, _ = fmt.Fprintf(io.stderr, "WARNING: post-quantum identities are experimental.\n"+
+		"gpg cannot generate this key, so dotsecenv generates it and imports it into gpg.\n"+
+		"See %s for what that means and the known risks.\n\n", postQuantumDocsURL)
+
+	_, _ = fmt.Fprintf(io.stdout, "Generating %s key for %s <%s>...\n", opts.Algorithm, name, email)
+	if opts.NoPassphrase {
+		_, _ = fmt.Fprintf(io.stderr, "WARNING: Creating key without passphrase. Only use for CI/automation.\n\n")
+	} else if !opts.NoPinentry {
+		_, _ = fmt.Fprintf(io.stdout, "GPG will ask for the new passphrase three times, once for each part of the key.\n"+
+			"Enter the same passphrase each time. GPG then asks for it once more to test the key.\n\n")
+	}
+
+	client := &gpg.GPGClient{NoPinentry: opts.NoPinentry}
+	fingerprint, err := client.CreatePostQuantumKey(algo, name, email, opts.NoPassphrase)
+	if err != nil {
+		message := fmt.Sprintf("failed to create the post-quantum key: %v", err)
+		if errors.Is(err, gpg.ErrPinentryRequired) {
+			message += "\n\nSetting the passphrase needs pinentry. Run without --no-pinentry, or pass --no-passphrase for a key that is meant to have none."
+		}
+		return NewError(message, ExitGPGError)
+	}
+
+	printSuccessOutput(io.stdout, name, email, opts.Algorithm, fingerprint, hasConfig)
+	return nil
 }

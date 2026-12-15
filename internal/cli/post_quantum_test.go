@@ -127,3 +127,41 @@ func TestValueLacksPostQuantum(t *testing.T) {
 		}
 	}
 }
+
+func TestIdentityCreate_PostQuantumHasNoTemplate(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	cfg := config.DefaultConfig()
+	streams := &identityCreateIO{stdout: &stdout, stderr: &stderr, stdin: strings.NewReader("")}
+	err := identityCreateCore(IdentityCreateOptions{Algorithm: "P384-MLKEM768", Name: "T", Email: "t@example.test", TemplateOnly: true},
+		&cfg, streams, true)
+	if err == nil || !strings.Contains(err.Message, "--template") {
+		t.Fatalf("want an error about --template, got %v", err)
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("no template should be printed, got %q", stdout.String())
+	}
+}
+
+func TestIdentityCreate_PostQuantumFollowsApprovedAlgorithms(t *testing.T) {
+	// A post-quantum algorithm is checked as its primary key's algorithm.
+	cfg := config.DefaultConfig()
+	cfg.ApprovedAlgorithms = []config.ApprovedAlgorithm{{Algo: "ECC", Curves: []string{"P-384"}, MinBits: 384}}
+	streams := &identityCreateIO{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, stdin: strings.NewReader("")}
+	err := identityCreateCore(IdentityCreateOptions{Algorithm: "ED25519-MLKEM768", Name: "T", Email: "t@example.test"},
+		&cfg, streams, true)
+	if err == nil || err.ExitCode != ExitAlgorithmNotAllowed {
+		t.Fatalf("want ExitAlgorithmNotAllowed, got %v", err)
+	}
+}
+
+func TestPrintSuccessOutput_PostQuantumHasNoSecretKeyExport(t *testing.T) {
+	var buf bytes.Buffer
+	printSuccessOutput(&buf, "Test User", "test@example.com", "P384-MLKEM768", "ABCD1234FINGERPRINT", true)
+	out := buf.String()
+	if strings.Contains(out, "--export-secret-keys ABCD") {
+		t.Errorf("gpg cannot export this secret key; the output must not suggest it:\n%s", out)
+	}
+	if !strings.Contains(out, "cannot be backed up") || !strings.Contains(out, "drop-subkey") {
+		t.Errorf("output should say the key cannot be backed up and show the GitHub export:\n%s", out)
+	}
+}
