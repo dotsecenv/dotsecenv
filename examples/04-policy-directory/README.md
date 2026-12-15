@@ -102,7 +102,7 @@ suitable for compliance tooling. The `--json` form is also available on
 | ----------------------- | -------------------- | ---------------------------------- |
 | `approved_algorithms`   | Union (per-algo collapse: curves union, min_bits min) | Intersection (user narrowed by policy) |
 | `approved_vault_paths`  | Deduped union of patterns | Filter (user vault entries that match a pattern) |
-| `behavior.*`            | Per-sub-field last-set-wins (lex order) | Policy overrides user; warning printed |
+| `behavior.*`            | Per-sub-field last-set-wins (lex order) | Stricter value wins (`true` over `false`); warning when policy raises the user's value |
 | `gpg.program`           | Last-set-wins (lex order) | Policy overrides user; warning printed |
 
 Forbidden top-level keys (rejected at load time): `login:`, `vault:`. A

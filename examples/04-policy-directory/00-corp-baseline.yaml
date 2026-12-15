@@ -58,8 +58,9 @@ approved_vault_paths:
 # last-set-wins per sub-field, in lexical filename order. A later fragment
 # can override one sub-field without disturbing the others.
 #
-# User vs policy: policy wins. If policy sets a behavior, the user's value
-# is replaced (and a stderr warning is emitted unless -s).
+# User vs policy: the stricter value wins. A policy `true` replaces a user's
+# `false` (with a stderr warning unless -s). A policy `false` leaves a user's
+# `true` in place.
 behavior:
   # Forbid CLI -v paths outside `vault:` in the user config.
   # Combined with `approved_vault_paths` above this gives admins a tight
