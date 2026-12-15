@@ -100,6 +100,10 @@ func (c *CLI) addIdentityToVault(fingerprint string, signerFingerprint string, i
 		return NewError(fmt.Sprintf("key %s is not capable of encryption (signing-only key).\nPlease ensure your key has an encryption subkey.", fingerprint), ExitGPGError)
 	}
 
+	if pqErr := checkPostQuantumIdentity(c.config.PostQuantumEncryption(), publicKeyInfo, c.output); pqErr != nil {
+		return pqErr
+	}
+
 	now := time.Now().UTC()
 	algo, curve := c.gpgClient.ExtractAlgorithmAndCurve(publicKeyInfo.Algorithm)
 
@@ -165,6 +169,10 @@ func (c *CLI) ensureIdentityInVault(fingerprint string, index int) *Error {
 
 	if !publicKeyInfo.CanEncrypt {
 		return NewError(fmt.Sprintf("key %s is not capable of encryption (signing-only key).\nPlease ensure your key has an encryption subkey.", fingerprint), ExitGPGError)
+	}
+
+	if pqErr := checkPostQuantumIdentity(c.config.PostQuantumEncryption(), publicKeyInfo, c.output); pqErr != nil {
+		return pqErr
 	}
 
 	now := time.Now().UTC()
