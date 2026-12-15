@@ -45,6 +45,8 @@ func (c *GPGClient) DecryptWithAgent(ciphertext []byte, fingerprint string) ([]b
 	// Ciphertext is armored message (as bytes), use directly
 	armoredCiphertext := string(ciphertext)
 
+	c.warnIfClassical(ciphertext)
+
 	args := []string{"--decrypt", "--quiet"}
 	if fingerprint != "" {
 		args = append(args, "--try-secret-key", fingerprint)

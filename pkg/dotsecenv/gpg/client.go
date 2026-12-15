@@ -21,6 +21,7 @@ import (
 	// Or rename dotsecenv crypto package to "common"? user asked for "crypto" namespace? No, user asked for "config, gpg, identity".
 	// I chose "crypto" for shared logic.
 	// I will alias dotsecenv/crypto as "dscrypto".
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	dscrypto "github.com/dotsecenv/dotsecenv/pkg/dotsecenv/crypto"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/identity"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
@@ -28,14 +29,16 @@ import (
 
 // KeyInfo holds information about a GPG key.
 type KeyInfo struct {
-	Fingerprint     string
-	UID             string
-	Algorithm       string
-	AlgorithmBits   int
-	CreatedAt       time.Time
-	ExpiresAt       *time.Time
-	CanEncrypt      bool
-	PublicKeyBase64 string
+	Fingerprint   string
+	UID           string
+	Algorithm     string
+	AlgorithmBits int
+	CreatedAt     time.Time
+	ExpiresAt     *time.Time
+	CanEncrypt    bool
+	// HasPostQuantumSubkey reports a usable ML-KEM encryption subkey (RFC 9980).
+	HasPostQuantumSubkey bool
+	PublicKeyBase64      string
 }
 
 // Client defines the interface for GPG operations.
@@ -62,6 +65,21 @@ type GPGClient struct {
 	Validator *dscrypto.AlgorithmValidator
 	// NoPinentry prevents agent-backed operations from launching pinentry.
 	NoPinentry bool
+	// PostQuantum is the effective behavior.post_quantum_encryption level.
+	// It decides which encryption subkey a recipient is encrypted to.
+	PostQuantum config.PostQuantumLevel
+	// Warn receives post-quantum warnings. Nil drops them.
+	Warn func(message string)
+
+	// warnedClassicalRead limits the classical-value warning to one per run.
+	warnedClassicalRead bool
+}
+
+// warn passes message to Warn when one is set.
+func (c *GPGClient) warn(message string) {
+	if c.Warn != nil {
+		c.Warn(message)
+	}
 }
 
 // DefaultGPGClient is the default client instance.
@@ -593,18 +611,21 @@ func (c *GPGClient) GetPublicKeyInfo(fingerprint string) (*KeyInfo, error) {
 	}
 
 	canEncrypt := IsKeyEncryptionCapable(key)
+	hasPostQuantumSubkey, _ := encryptionKinds(key)
 	createdAt := c.GetKeyCreationTime(fingerprint)
 	expiresAt := c.GetKeyExpiration(fingerprint)
 
 	return &KeyInfo{
-		Fingerprint:     fingerprint,
-		UID:             uid,
-		Algorithm:       algo,
-		AlgorithmBits:   bits,
-		CreatedAt:       createdAt,
-		ExpiresAt:       expiresAt,
-		CanEncrypt:      canEncrypt,
-		PublicKeyBase64: base64.StdEncoding.EncodeToString(keyBinary),
+		Fingerprint:   fingerprint,
+		UID:           uid,
+		Algorithm:     algo,
+		AlgorithmBits: bits,
+		CreatedAt:     createdAt,
+		ExpiresAt:     expiresAt,
+		CanEncrypt:    canEncrypt,
+
+		HasPostQuantumSubkey: hasPostQuantumSubkey,
+		PublicKeyBase64:      base64.StdEncoding.EncodeToString(keyBinary),
 	}, nil
 }
 
