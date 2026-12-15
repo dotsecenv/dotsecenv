@@ -51,7 +51,8 @@ func encryptionKeygrips(listing string) []string {
 			encrypts = len(fields) > 11 && strings.Contains(fields[11], "e")
 		case "grp":
 			if encrypts && len(fields) > 9 && fields[9] != "" {
-				grips = append(grips, fields[9])
+				// A composite (ML-KEM) subkey lists one keygrip per half.
+				grips = append(grips, strings.Split(fields[9], ",")...)
 			}
 			encrypts = false
 		}
