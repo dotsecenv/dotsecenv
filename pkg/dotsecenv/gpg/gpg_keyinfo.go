@@ -11,7 +11,7 @@ import (
 // passphrase. Smartcard keys and keys whose protection gpg-agent does not
 // report count as protected.
 func (c *GPGClient) HasUnprotectedEncryptionKey(fingerprint string) (bool, error) {
-	listing, err := exec.Command(GetGPGProgram(), "--with-colons", "--with-keygrip", "--list-secret-keys", fingerprint).Output()
+	listing, err := Command("--with-colons", "--with-keygrip", "--list-secret-keys", fingerprint).Output()
 	if err != nil {
 		return false, fmt.Errorf("failed to list secret keys for %s: %w", fingerprint, err)
 	}

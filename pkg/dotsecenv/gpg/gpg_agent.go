@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os/exec"
 	"strconv"
 	"strings"
 )
@@ -27,7 +26,7 @@ func (c *GPGClient) runWithAgentStatus(args []string, input []byte) ([]byte, str
 	if c.NoPinentry {
 		args = append(args, "--pinentry-mode=error", "--batch", "--no-tty")
 	}
-	cmd := exec.Command(GetGPGProgram(), args...)
+	cmd := Command(args...)
 	cmd.Stdin = bytes.NewReader(input)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr

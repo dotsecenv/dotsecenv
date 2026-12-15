@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"io"
-	"os/exec"
 	"strings"
 
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
@@ -234,7 +233,7 @@ func generateGPGKeyWithTemplate(template string, noPinentry bool) (string, *Erro
 
 // exportPublicKeyByFingerprint exports the public key in ASCII armor format.
 func exportPublicKeyByFingerprint(fingerprint string) (string, error) {
-	cmd := exec.Command(gpg.GetGPGProgram(), "--armor", "--export", fingerprint)
+	cmd := gpg.Command("--armor", "--export", fingerprint)
 	output, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("failed to export public key: %w", err)
