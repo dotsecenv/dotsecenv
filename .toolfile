@@ -3,3 +3,8 @@
 [release]
 # /release:propose may offer a release of what has landed on main since the last tag.
 auto = true
+
+[releasetools]
+# The maintainer's machine signs the v* tag that starts release.yml. Any tool
+# there, ship-it included, may push it once the version bump merges.
+release_tag_by = "user"

@@ -25,6 +25,7 @@ _Unreleased_
 - `.toolfile` sets `[release] auto = true`, so `/release:propose` from the release agent plugin can offer a release of what has landed since the last tag (#591)
 - **Breaking**: the shell plugins no longer read `DOTSECENV_CONFIG_DIR`. Its only use was the default location of the trusted directories list, which `DOTSECENV_TRUSTED_DIRS_FILE` already sets. If you exported `DOTSECENV_CONFIG_DIR`, export `DOTSECENV_TRUSTED_DIRS_FILE=<that directory>/trusted_dirs` instead, or the plugin asks you to trust your directories again (#567)
 - A dotsecenv release starts when a maintainer pushes its signed version tag. The release declaration assigns tagging to that manual step. (#554)
+- `.toolfile` sets `[releasetools] release_tag_by = "user"` in place of `release.tagging: manual` in `.releasetools.yaml`. The maintainer's machine still signs the version tag, and any tool there, ship-it included, may push it once the release pull request merges (#592)
 - Website CI runs `make lint` (markdownlint and ESLint) before the build, so a lint error fails the pull request instead of only the local pre-push hook (#540)
 - The website forces glob 14.0.6+ and minimatch 11.0.10+ through pnpm overrides, clearing security alerts in its lint dependencies that Dependabot could not update (#586)
 - The website forces css-what 8.1.0+ through a pnpm override, clearing the security alerts that svgo and css-select pull in with css-what 7 (#589)
