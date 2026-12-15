@@ -9,6 +9,7 @@ help:
 	@echo "  make build-unlink   - Remove the ~/.local/bin/dotsecenv symlink created by build-link"
 	@echo "  make fmt            - Format Go code"
 	@echo "  make lint           - Run linting (vet + fmt check)"
+	@echo "  make vulncheck      - Check for known vulnerabilities with govulncheck (requires network)"
 	@echo "  make test           - Run tests"
 	@echo "  make test-race      - Run tests with race condition detection"
 	@echo "  make e2e            - Run end-to-end tests using bin/dotsecenv"
@@ -101,6 +102,16 @@ lint: install-lint
 	}
 	@echo "Running golangci-lint..."
 	@$(GOLANGCI_LINT) run ./...
+
+GOVULNCHECK_VERSION := v1.11.0
+
+# govulncheck has to be built with the Go version the module targets, or it
+# cannot load the packages. `go run pkg@version` ignores go.mod, so pin the
+# toolchain to the one go.mod selects.
+.PHONY: vulncheck
+vulncheck:
+	@echo "Running govulncheck..."
+	@GOFLAGS= GOTOOLCHAIN=$$(go env GOVERSION) go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 .PHONY: test
 test:
