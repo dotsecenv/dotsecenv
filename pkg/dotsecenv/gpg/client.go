@@ -67,7 +67,7 @@ type GPGClient struct {
 // DefaultGPGClient is the default client instance.
 var DefaultGPGClient = &GPGClient{}
 
-// GPG Algorithm IDs (RFC 4880/9580)
+// OpenPGP public-key algorithm IDs (RFC 4880, RFC 9580, RFC 9980)
 const (
 	GPGAlgoRSA            = 1
 	GPGAlgoRSAEncryptOnly = 2 // Deprecated
@@ -77,8 +77,12 @@ const (
 	GPGAlgoECDH           = 18
 	GPGAlgoECDSA          = 19
 	GPGAlgoEdDSA          = 22
-	GPGAlgoX25519         = 24 // Non-standard GPG extension
-	GPGAlgoX448           = 25 // Non-standard GPG extension
+	GPGAlgoX25519         = 25
+	GPGAlgoX448           = 26
+	GPGAlgoEd25519        = 27
+	GPGAlgoEd448          = 28
+	GPGAlgoMLKEM768X25519 = 35 // RFC 9980 hybrid encryption
+	GPGAlgoMLKEM1024X448  = 36 // RFC 9980 hybrid encryption
 )
 
 // curveMappings maps GPG/Standard curve names to DotSecEnv display names
@@ -123,6 +127,14 @@ func getGPGAlgoName(id int) string {
 		return "X25519"
 	case GPGAlgoX448:
 		return "X448"
+	case GPGAlgoEd25519:
+		return "EdDSA Ed25519"
+	case GPGAlgoEd448:
+		return "EdDSA Ed448"
+	case GPGAlgoMLKEM768X25519:
+		return "ML-KEM-768+X25519"
+	case GPGAlgoMLKEM1024X448:
+		return "ML-KEM-1024+X448"
 	default:
 		return "Unknown"
 	}
