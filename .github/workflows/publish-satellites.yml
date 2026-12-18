@@ -60,7 +60,7 @@ jobs:
       # the satellite gets no tag for it.
       - name: Publish packages source to satellite (no tag)
         id: publish_packages
-        uses: releasetools/actions/signed-push@acb5885f371411e6e442a72061d9c521bfdbec5d  # v0.13.0
+        uses: releasetools/actions/signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
         with:
           source-dir: packages
           target-repo: dotsecenv/packages
@@ -131,7 +131,7 @@ jobs:
           repositories: plugin
 
       - name: Publish plugin source to satellite (no tag)
-        uses: releasetools/actions/signed-push@acb5885f371411e6e442a72061d9c521bfdbec5d  # v0.13.0
+        uses: releasetools/actions/signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
         id: push
         with:
           source-dir: plugin
