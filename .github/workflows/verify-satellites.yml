@@ -44,7 +44,7 @@ jobs:
         satellite: [plugin, packages]
     steps:
       - name: Verify dotsecenv/${{ matrix.satellite }}
-        uses: releasetools/actions/verify-signed-push@acb5885f371411e6e442a72061d9c521bfdbec5d  # v0.13.0
+        uses: releasetools/actions/verify-signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
         with:
           repository: dotsecenv/${{ matrix.satellite }}
           commit: main
