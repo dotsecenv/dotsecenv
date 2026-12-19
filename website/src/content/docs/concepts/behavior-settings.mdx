@@ -17,10 +17,11 @@ Behavior settings are configured in your `~/.config/dotsecenv/config.yaml` file 
 behavior:
   require_explicit_vault_upgrade: false
   restrict_to_configured_vaults: false
+  post_quantum_encryption: off
 ```
 
 <Aside type="note">
-  Admins can pin any of these settings system-wide via [security policies](/concepts/security-policies/) at `/etc/dotsecenv/policy.d/` (v0.6.0+). When a user value disagrees with policy, the policy value wins and dotsecenv prints a warning to stderr.
+  Admins can pin any of these settings system-wide via [security policies](/concepts/security-policies/) at `/etc/dotsecenv/policy.d/` (v0.6.0+). Policy sets a floor. It can turn a setting on, and dotsecenv prints a warning to stderr when that changes a user's value. It cannot turn off a setting the user turned on.
 </Aside>
 
 ## Available Settings
@@ -65,6 +66,25 @@ Controls whether CLI `-v` flags can override vaults specified in the configurati
 behavior:
   restrict_to_configured_vaults: true
 ```
+
+### `post_quantum_encryption`
+
+Controls how strictly dotsecenv insists on post-quantum encryption (ML-KEM-768+X25519 subkeys). `warn` and `require` need GnuPG 2.5.25 or later.
+
+| Value | Behavior |
+|-------|----------|
+| `off` (default) | Encrypts to a recipient's classical subkey when it has one. Nothing is checked |
+| `warn` | Encrypts to a recipient's post-quantum subkey when it has one. Warns about a recipient or identity without such a subkey, a stored value without post-quantum protection, and a `gpg` older than 2.5.25 |
+| `require` | As `warn`, but encryption fails for a recipient without a post-quantum subkey, `login` and `identity add` refuse a key without one, and dotsecenv refuses to run with a `gpg` older than 2.5.25 |
+
+Reading a value never fails because of this setting. Under `warn` and `require` it prints a warning, and `dotsecenv validate` marks the values that have no post-quantum protection.
+
+```yaml
+behavior:
+  post_quantum_encryption: require
+```
+
+See [Post-Quantum Encryption](/concepts/post-quantum/) for how to create a post-quantum identity and move a vault over.
 
 ## Default Behaviors
 

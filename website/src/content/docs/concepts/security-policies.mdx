@@ -27,7 +27,7 @@ When dotsecenv starts, it reads three things in order:
 2. Every `*.yaml` file in `/etc/dotsecenv/policy.d/`, lexically sorted.
 3. Anything passed on the command line (e.g. `-v <vault>`).
 
-Then it merges policy with user config. Allow-list fields (algorithms, vault paths) are intersected, so a value is allowed only if both the user and the policy permit it. Scalar fields (gpg path, behavior toggles) are overridden, so any policy fragment that sets one wins over the user.
+Then it merges policy with user config. Allow-list fields (algorithms, vault paths) are intersected, so a value is allowed only if both the user and the policy permit it. Behavior toggles take the stricter of the two values, so policy can turn a restriction on and cannot turn off one the user set. The gpg path is overridden, so a policy fragment that sets it wins over the user.
 
 When this filters something out, dotsecenv prints a warning to stderr explaining what changed. Nothing is silently dropped. If the warnings are noise in scripts, `-s` suppresses them.
 
@@ -86,14 +86,17 @@ These describe what the user is permitted to do. Multiple fragments are unioned 
 
 The intersection is the safety net. A user can never gain capability by writing something the policy did not allow. They can only lose capability the policy takes away.
 
-### Scalars (last-fragment-to-set wins, overrides user)
+### Scalars (last-fragment-to-set wins)
 
-These describe how dotsecenv behaves at runtime. Multiple fragments are merged in lexical order, and the last fragment to set a field wins. The result then overrides whatever the user wrote.
+These describe how dotsecenv behaves at runtime. Multiple fragments are merged in lexical order, and the last fragment to set a field wins.
+
+The merged `gpg.program` replaces whatever the user wrote. A merged `behavior.*` value is a floor: `true` is the stricter value, so a policy `true` replaces a user's `false` with a warning, and a policy `false` leaves a user's `true` in place.
 
 | Field | What it controls |
 |---|---|
 | `behavior.require_explicit_vault_upgrade` | Force users to run `vault doctor` rather than auto-upgrading |
 | `behavior.restrict_to_configured_vaults` | Reject `-v` flags; only honor vaults from config |
+| `behavior.post_quantum_encryption` | Level of [post-quantum encryption](/concepts/post-quantum/) to insist on: `off`, `warn` or `require` |
 | `gpg.program` | Pin the GPG binary path (e.g. `/usr/bin/gpg`) |
 
 If two fragments disagree on a scalar, dotsecenv prints a `policy conflict` warning so admins notice the disagreement. The conflict still resolves (last-set wins), but the warning is the breadcrumb to fix it.
@@ -107,6 +110,10 @@ If two fragments disagree on a scalar, dotsecenv prints a `policy conflict` warn
 For behavior toggles, "unset" and "set to `false`" are different things. A fragment that omits `restrict_to_configured_vaults` does not constrain it. A fragment that writes `restrict_to_configured_vaults: false` is actively saying "the answer is false", and that wins over an earlier fragment that said `true`.
 
 This matters when you compose fragments. If you want `99-overrides.yaml` to relax a setting back to `false`, write it explicitly. An omission will not undo an earlier `true`.
+
+That `false` relaxes the policy, not the user. A user who set the toggle to `true` in their own config keeps it.
+
+`behavior.post_quantum_encryption` follows the same rule with three levels, where `off` is the least strict and `require` the strictest. Between fragments the last one to set it wins. Between the merged policy and the user config the stricter level applies.
 
 ## Writing fragments
 
@@ -126,6 +133,7 @@ approved_vault_paths:   # allow-list
 behavior:               # scalars
   require_explicit_vault_upgrade:
   restrict_to_configured_vaults:
+  post_quantum_encryption:
 gpg:                    # scalar
   program:
 ```

@@ -7,18 +7,24 @@ import (
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 )
 
-// Apply intersects the user's config with the policy's effective allow-lists
-// and overrides the user's scalar fields with policy's effective scalars.
+// Apply intersects the user's config with the policy's effective allow-lists,
+// raises the user's behavior.* fields to the policy's floor, and overrides
+// gpg.program with the policy's value.
 // Returns the constrained Config plus warnings describing what changed.
 // Returns cfg unchanged when p is empty (no policy enforced).
 //
 // Allow-list semantics (intersection): user's `approved_algorithms` is
 // narrowed by policy; user's `vault` list is filtered by `approved_vault_paths`.
 //
-// Scalar semantics (policy overrides user): if policy sets `gpg.program` or
-// any `behavior.*` field, that value replaces the user's. Same value across
-// user and policy is silently honored (no warning); different value emits a
-// "policy overrides user X" warning so users know their config was overridden.
+// Behavior semantics (stricter wins): a policy `behavior.*` value is a floor.
+// `true` is the stricter value, so a policy `true` replaces a user `false`
+// with a "policy overrides user X" warning, and a policy `false` leaves a
+// user `true` alone with no warning. `post_quantum_encryption` is ordered
+// off < warn < require and follows the same rule.
+//
+// gpg.program semantics (policy overrides user): paths have no order, so the
+// policy value replaces the user's. A different value emits a "policy
+// overrides user gpg.program" warning.
 //
 // Cross-fragment scalar conflicts (later fragment changes a value set by an
 // earlier one) are surfaced separately as `policy conflict` warnings —
@@ -44,12 +50,11 @@ func Apply(cfg config.Config, p Policy) (config.Config, []string) {
 		warnings = append(warnings, w...)
 	}
 
-	// Scalar overrides (policy wins over user). Cross-fragment conflict
-	// warnings come from MergedBehavior/MergedGPGProgram; user-override
-	// warnings come from the merging step below.
+	// Cross-fragment conflict warnings come from MergedBehavior and
+	// MergedGPGProgram; user-override warnings come from the steps below.
 	polBehavior, behaviorOrigins, behaviorConflicts := p.MergedBehavior()
 	warnings = append(warnings, behaviorConflicts...)
-	cfg.Behavior, warnings = applyBehaviorOverride(cfg.Behavior, polBehavior, behaviorOrigins, warnings)
+	cfg.Behavior, warnings = applyBehaviorFloor(cfg.Behavior, polBehavior, behaviorOrigins, warnings)
 
 	polGPGProgram, polGPGOrigin, gpgConflicts := p.MergedGPGProgram()
 	warnings = append(warnings, gpgConflicts...)
@@ -66,17 +71,21 @@ func Apply(cfg config.Config, p Policy) (config.Config, []string) {
 	return cfg, warnings
 }
 
-// applyBehaviorOverride applies each policy-set behavior.* sub-field to cfg.
-// When the user previously had a different value, appends a
-// "policy overrides user behavior.X" warning so the silent change is visible.
-// Returns the updated BehaviorConfig and warnings slice.
-func applyBehaviorOverride(user, pol config.BehaviorConfig, polOrigins map[string]string, warnings []string) (config.BehaviorConfig, []string) {
+// applyBehaviorFloor raises each behavior.* sub-field to the policy's value
+// when the policy is stricter (`true`). A user value that is already stricter
+// than the policy is kept. When policy raises an explicit user `false`, it
+// appends a "policy overrides user behavior.X" warning so the change is
+// visible. Returns the updated BehaviorConfig and warnings slice.
+func applyBehaviorFloor(user, pol config.BehaviorConfig, polOrigins map[string]string, warnings []string) (config.BehaviorConfig, []string) {
 	for _, fld := range behaviorFields {
 		polVal := fld.get(pol)
 		if polVal == nil {
 			continue // policy doesn't constrain this field
 		}
 		userVal := fld.get(user)
+		if userVal != nil && *userVal && !*polVal {
+			continue // user is stricter than the policy floor
+		}
 		if userVal != nil && *userVal != *polVal {
 			warnings = append(warnings, fmt.Sprintf(
 				"policy overrides user %s: user value %v replaced by %v from %s",
@@ -85,6 +94,17 @@ func applyBehaviorOverride(user, pol config.BehaviorConfig, polOrigins map[strin
 		}
 		fld.set(&user, polVal)
 	}
+
+	// The post-quantum level is ordered off < warn < require.
+	userLevel := user.PostQuantumEncryption
+	effective := config.StricterPostQuantum(userLevel, pol.PostQuantumEncryption)
+	if userLevel != "" && effective != userLevel {
+		warnings = append(warnings, fmt.Sprintf(
+			"policy overrides user %s: user value %v replaced by %v from %s",
+			postQuantumField, userLevel, effective, polOrigins[postQuantumField],
+		))
+	}
+	user.PostQuantumEncryption = effective
 	return user, warnings
 }
 

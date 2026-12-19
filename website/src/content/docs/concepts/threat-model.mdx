@@ -370,7 +370,7 @@ Current public-key cryptography (RSA, ECC) is vulnerable to quantum computers:
 - Shor's algorithm breaks RSA/ECC
 - AES-256 remains strong (Grover's algorithm halves effective key size)
 
-**Mitigation:** GPG is working on post-quantum algorithms. When available, dotsecenv will support them.
+**Mitigation:** dotsecenv can encrypt to ML-KEM-768+X25519 subkeys, so values stored from then on stay confidential against a quantum attacker. This is experimental and needs GnuPG 2.5.25 or later. Signatures stay classical, and values that were already stored classically stay exposed. See [Post-Quantum Encryption](/concepts/post-quantum/).
 
 ### Time-Tampering
 
@@ -418,4 +418,4 @@ The vault is designed to be safe in public repositories:
 | Root access            | No         | OS-level compromise                   |
 | Key theft              | No         | Guard your private key                |
 | Env snooping           | No         | Post-decryption risk                  |
-| Quantum                | No         | Future GPG update                     |
+| Quantum                | Partial    | Post-quantum encryption (experimental, opt-in) |

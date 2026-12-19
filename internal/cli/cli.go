@@ -130,18 +130,24 @@ func loadConfigAndPrepareGPG(configPath string, silent, noPinentry bool, stdin i
 		return nil, NewError(fmt.Sprintf("failed: %v", err), ExitGPGError)
 	}
 
+	out := output.NewHandler(stdout, stderr, output.WithSilent(silent))
+	postQuantum := cfg.PostQuantumEncryption()
+	// Off never asks gpg for its version here.
+	supported := postQuantum == config.PostQuantumOff || gpg.SupportsPostQuantum()
+	if pqErr := checkPostQuantumGPG(postQuantum, supported, out); pqErr != nil {
+		return nil, pqErr
+	}
+
 	return &CLI{
 		configPath: configPath,
 		xdgPaths:   xdgPaths,
 		config:     cfg,
 		policy:     pol,
-		gpgClient:  &gpg.GPGClient{NoPinentry: noPinentry},
+		gpgClient:  newGPGClient(noPinentry, postQuantum, out),
 		stdin:      stdin,
 		Silent:     silent,
-		output: output.NewHandler(stdout, stderr,
-			output.WithSilent(silent),
-		),
-		hasTTY: defaultHasTTY,
+		output:     out,
+		hasTTY:     defaultHasTTY,
 	}, nil
 }
 

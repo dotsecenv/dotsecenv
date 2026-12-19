@@ -16,10 +16,25 @@ ssb:u:4096:1:ABCDEF0123456789:1700000000::::::e:::+:::23:
 fpr:::::::::0000000000000000000000000000ABCDEF0123456789:
 grp:::::::::D2E5F96A55897D0ECFECCA3A7ECB1294ADEB2736:
 `
-	got := encryptionKeygrips(listing)
+	got := secretKeygrips(listing, true)
 	want := []string{"D2E5F96A55897D0ECFECCA3A7ECB1294ADEB2736"}
 	if !slices.Equal(got, want) {
-		t.Fatalf("encryptionKeygrips = %v, want %v", got, want)
+		t.Fatalf("secretKeygrips = %v, want %v", got, want)
+	}
+}
+
+func TestEncryptionKeygrips_CompositeSubkey(t *testing.T) {
+	// gpg 2.5.25 lists an ML-KEM-768+X25519 subkey with two keygrips, one
+	// for each half of the secret key.
+	listing := `sec:-:255:22:46746E62AE77558D:1797280528:::-:::scESC:::+::ed25519:::0:
+grp:::::::::2E806330FA5F6FC741EFB36DE5E4211ED1E270E0:
+ssb:-:0:35:7BC7E13978744E0F:1797280528::::::e:::+::mlk768::
+grp:::::::::97E1105891547FB2BD390C8E504D3A5DEAC11617,96DC83E373E4F925C75EDAFF02F3DE0584C41C92:
+`
+	got := secretKeygrips(listing, true)
+	want := []string{"97E1105891547FB2BD390C8E504D3A5DEAC11617", "96DC83E373E4F925C75EDAFF02F3DE0584C41C92"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("secretKeygrips = %v, want %v", got, want)
 	}
 }
 

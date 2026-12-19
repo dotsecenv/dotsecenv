@@ -42,6 +42,8 @@ Supported algorithms:
   - P521              - NIST P-521: ECDSA signing, ECDH encryption
   - ED25519           - EdDSA signing; X25519 encryption is not NIST-approved
   - RSA4096 (legacy)  - RSA 4096-bit key
+  - P384-MLKEM768    (experimental) - ECDSA P-384 signing, ML-KEM-768+X25519 encryption
+  - ED25519-MLKEM768 (experimental) - EdDSA signing, ML-KEM-768+X25519 encryption
 
 The requested algorithm must be allowed by your configuration's approved_algorithms
 setting. See https://dotsecenv.com/concepts/compliance/ for details.
@@ -50,7 +52,14 @@ P384 is the default because NIST approves both of its algorithms. ED25519
 signatures are FIPS 186-5 approved, but its X25519 encryption subkey is not
 approved for key agreement under FIPS 140-3. RSA is not in the default
 approved_algorithms: OpenPGP encrypts to RSA keys with PKCS #1 v1.5 padding,
-which Go deprecated in 1.26.`,
+which Go deprecated in 1.26.
+
+The two MLKEM768 algorithms create a post-quantum identity (RFC 9980). They
+are experimental and need GnuPG 2.5.25 or later. gpg cannot generate these
+keys, so dotsecenv generates the key itself and imports it into gpg, and
+--template is not available. The secret key cannot be exported from gpg, so
+it cannot be backed up or moved to another machine. Approval is checked
+against the signing key's algorithm. See https://dotsecenv.com/concepts/post-quantum/.`,
 	Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
 		opts := clilib.IdentityCreateOptions{
@@ -90,7 +99,7 @@ which Go deprecated in 1.26.`,
 
 func init() {
 	identityCreateCmd.Flags().StringVar(&identityCreateOpts.Algorithm, "algo", string(gpg.DefaultAlgorithm),
-		"Key algorithm: P384, P521, ED25519, RSA4096 (legacy)")
+		"Key algorithm: P384, P521, ED25519, RSA4096 (legacy), P384-MLKEM768 or ED25519-MLKEM768 (experimental, post-quantum)")
 	identityCreateCmd.Flags().StringVar(&identityCreateOpts.Name, "name", "",
 		"Your full name (prompts if not provided)")
 	identityCreateCmd.Flags().StringVar(&identityCreateOpts.Email, "email", "",

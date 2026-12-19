@@ -7,7 +7,9 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/crypto"
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/output"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
 )
 
@@ -42,6 +44,10 @@ func (c *CLI) Validate() *Error {
 	_, _ = fmt.Fprintf(c.output.Stdout(), "Vault Configuration:\n")
 	vaultCount := 0
 	hasErrors := false
+	// Under warn and require, values without post-quantum protection are listed.
+	level := c.config.PostQuantumEncryption()
+	checkPostQuantum := level == config.PostQuantumWarn || level == config.PostQuantumRequire
+	classicalValues := 0
 	hasHashMismatch := false
 
 	for i, entry := range c.vaultResolver.GetConfig().Entries {
@@ -235,6 +241,10 @@ func (c *CLI) Validate() *Error {
 					} else {
 						_, _ = fmt.Fprintf(c.output.Stdout(), "        [%d] added at %s ✓\n", j+1, value.AddedAt.Format("2006-01-02 15:04:05"))
 					}
+					if checkPostQuantum && valueLacksPostQuantum(&secret.Values[j]) {
+						_, _ = fmt.Fprintf(c.output.Stdout(), "            no post-quantum protection\n")
+						classicalValues++
+					}
 				}
 			}
 		}
@@ -243,6 +253,10 @@ func (c *CLI) Validate() *Error {
 
 	if vaultCount == 0 {
 		_, _ = fmt.Fprintf(c.output.Stdout(), "  (No vaults configured)\n\n")
+	}
+
+	if classicalValues > 0 {
+		c.output.Warnf(output.CodeWarnGeneric, "%d value(s) have no post-quantum protection; store each secret again to re-encrypt it", classicalValues)
 	}
 
 	_, _ = fmt.Fprintf(c.output.Stdout(), "=== Validation Complete ===\n")
