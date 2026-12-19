@@ -65,6 +65,7 @@ make hooks           # installs lefthook git hooks
 | Build + symlink to `~/.local/bin` | `make build-link`                                              |
 | Format Go code                | `make fmt`                                                     |
 | Lint (vet, fmt check, golangci-lint, `go mod tidy`) | `make lint`                                                    |
+| Known vulnerabilities         | `make vulncheck` — runs `govulncheck ./...`; needs network access to `vuln.go.dev`. |
 | Unit + integration tests      | `make test` — `go test -v -p 1 ./...`                          |
 | Tests with race detector      | `make test-race`                                               |
 | End-to-end tests (CLI)        | `make build e2e` — `bin/dotsecenv` must exist; runs `scripts/e2e.sh` in an isolated `mktemp -d` HOME with its own GPG, XDG, and PATH. |
