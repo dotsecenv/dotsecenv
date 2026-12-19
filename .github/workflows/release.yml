@@ -32,7 +32,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: "0.13.14"
+          version: "0.13.16"
           enable-cache: false
 
       - name: Install the release tools
@@ -764,7 +764,7 @@ jobs:
 
       - name: Publish packages source + tag the satellite
         id: publish_packages
-        uses: releasetools/actions/signed-push@acb5885f371411e6e442a72061d9c521bfdbec5d  # v0.13.0
+        uses: releasetools/actions/signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
         with:
           source-dir: packages
           target-repo: dotsecenv/packages
@@ -869,7 +869,7 @@ jobs:
           repositories: plugin
 
       - name: Publish plugin source + tag the satellite
-        uses: releasetools/actions/signed-push@acb5885f371411e6e442a72061d9c521bfdbec5d  # v0.13.0
+        uses: releasetools/actions/signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
         id: push
         with:
           source-dir: plugin
