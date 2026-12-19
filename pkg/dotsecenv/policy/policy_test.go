@@ -999,6 +999,29 @@ func TestApply_Behavior_PolicyOverridesUserDifferentValue_Warning(t *testing.T) 
 	}
 }
 
+func TestApply_Behavior_UserStricterThanPolicy_UserValueKept(t *testing.T) {
+	cfg := config.Config{Behavior: config.BehaviorConfig{
+		RestrictToConfiguredVaults: new(true),
+	}}
+	p := Policy{Fragments: []Fragment{
+		{Path: "00.yaml", Behavior: config.BehaviorConfig{
+			RestrictToConfiguredVaults:  new(false),
+			RequireExplicitVaultUpgrade: new(false),
+		}},
+	}}
+	out, warnings := Apply(cfg, p)
+	if out.Behavior.RestrictToConfiguredVaults == nil || !*out.Behavior.RestrictToConfiguredVaults {
+		t.Errorf("policy false must not relax the user's true, got %v", out.Behavior.RestrictToConfiguredVaults)
+	}
+	// The user left this one unset, so the policy's false applies.
+	if out.Behavior.RequireExplicitVaultUpgrade == nil || *out.Behavior.RequireExplicitVaultUpgrade {
+		t.Errorf("expected policy false for the unset field, got %v", out.Behavior.RequireExplicitVaultUpgrade)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("a stricter user value should not warn, got: %v", warnings)
+	}
+}
+
 func TestApply_Behavior_NoPolicyConstraint_UserValueRetained(t *testing.T) {
 	cfg := config.Config{Behavior: config.BehaviorConfig{
 		RestrictToConfiguredVaults: new(true),
