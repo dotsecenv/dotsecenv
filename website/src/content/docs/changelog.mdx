@@ -11,6 +11,10 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Bug Fixes
+
+- An `ECC` or `EdDSA` entry with no `curves` in `approved_algorithms` allows no curve, and merging user config with policy no longer reads it as "any curve". Before, a policy could add a curve the user never allowed, and a user could keep a curve that such a policy entry refused. dotsecenv now refuses to load a policy fragment with such an entry (exit code `1`); list the curves to allow (#PR)
+
 ### Other
 
 - Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)

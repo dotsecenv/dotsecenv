@@ -118,16 +118,10 @@ func intersectApprovedAlgorithms(user, policy []config.ApprovedAlgorithm) ([]con
 			MinBits: maxInt(u.MinBits, pol.MinBits),
 		}
 
-		// Curves: intersection. Empty on either side means "all curves in the
-		// family", so the other side governs.
-		switch {
-		case len(u.Curves) == 0 && len(pol.Curves) == 0:
-			// both unconstrained; merged.Curves stays nil
-		case len(u.Curves) == 0:
-			merged.Curves = append([]string{}, pol.Curves...)
-		case len(pol.Curves) == 0:
-			merged.Curves = append([]string{}, u.Curves...)
-		default:
+		// Curves: intersection. An ECC or EdDSA entry with no curves allows
+		// no curve (config.IsAlgorithmAllowed), so an empty side empties the
+		// result. Both sides empty is an algorithm without curves, like RSA.
+		if len(u.Curves) > 0 || len(pol.Curves) > 0 {
 			polSet := map[string]struct{}{}
 			for _, c := range pol.Curves {
 				polSet[c] = struct{}{}
