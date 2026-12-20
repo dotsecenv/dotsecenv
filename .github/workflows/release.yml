@@ -90,7 +90,7 @@ jobs:
   # we'd see in `goreleaser` itself.
   #
   # e2e-action-post-release.yml is also NOT in this matrix: it's a
-  # POST-release smoke (released action ref + released binary), so by
+  # POST-release smoke (action at the release commit + released binary), so by
   # definition it can't have a pre-existing run for the tagged SHA —
   # release.yml workflow_call's it inline (the `e2e-action-post-release`
   # job below) after the release is published.
@@ -824,15 +824,75 @@ jobs:
         run: scripts/release/watch-satellite-run.sh
 
   # Post-release smoke. e2e-action-post-release.yml's jobs run
-  # synchronously and surface as checks under this release run. The GH
-  # release is public by this point and goreleaser has moved the v0
-  # major tag, so `dotsecenv/dotsecenv@v0` resolves to the just-
-  # published action and the released binary is reachable for download.
+  # synchronously and surface as checks under this release run. They run
+  # the action from this release's commit (`uses: ./`) against the
+  # released binary, which is public by this point.
   e2e-action-post-release:
     needs: update-checksums
     uses: ./.github/workflows/e2e-action-post-release.yml
     with:
       version: ${{ github.ref_name }}
+
+  # Moves the rolling `v0` tag that `uses: dotsecenv/dotsecenv@v0` resolves
+  # to, once the action tests above pass on this release's commit. The
+  # maintainer pushes only vX.Y.Z. The "v0 floating major tag" ruleset
+  # allows a signed force-update and forbids deletion.
+  #
+  # The push uses the release App token because moving v0 across commits
+  # that change .github/workflows needs the workflows permission, which
+  # GITHUB_TOKEN cannot hold.
+  move-v0:
+    needs: e2e-action-post-release
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Generate App token (this repository, contents and workflows)
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Import GPG key
+        uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb  # v7.1.0
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          trust_level: 5
+          # Sets user.signingkey, user.name and user.email from the key's
+          # user ID, so the tagger matches the signing key.
+          git_user_signingkey: true
+
+      - name: Move v0 to this release
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v0\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::v0 follows v0.Y.Z releases only; refusing to move it for ${GITHUB_REF_NAME}."
+            exit 1
+          fi
+
+          git fetch --force origin refs/tags/v0:refs/tags/v0
+          old_tag=$(git rev-parse refs/tags/v0)
+          old_commit=$(git rev-parse 'refs/tags/v0^{commit}')
+          if ! git merge-base --is-ancestor "$old_commit" "$GITHUB_SHA"; then
+            echo "::error::v0 points at ${old_commit}, which is not an ancestor of ${GITHUB_SHA}; refusing to move v0 backwards."
+            exit 1
+          fi
+
+          git tag --force --sign --message "Release ${GITHUB_REF_NAME}" v0 "$GITHUB_SHA"
+          # The lease fails the push if another run moved v0 after the fetch.
+          git push --force-with-lease="refs/tags/v0:${old_tag}" origin refs/tags/v0
+
+          echo "Moved \`v0\` from \`${old_commit:0:7}\` to \`${GITHUB_SHA:0:7}\` (${GITHUB_REF_NAME})." >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
   # Monorepo publish jobs. Each pushes a source directory to its satellite repo

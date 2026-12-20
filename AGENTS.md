@@ -106,10 +106,12 @@ area triggers only that workflow:
   `connect()` syscall. Any external network call fails the job. Don't break
   this — the proof of hermeticity is the test. PR-only, scoped to Go paths.
 - **`e2e-action-post-release.yml`** — POST-release smoke. Reusable workflow
-  (`workflow_call`) that exercises the released action ref
-  (`dotsecenv/dotsecenv@v0`) against a released binary. Invoked from
-  `release.yml` after the release is public; `workflow_dispatch`-able for
-  ad-hoc reruns against an arbitrary version (`-f version=v0.1.5`).
+  (`workflow_call`) that runs the action from the checked-out ref (`uses: ./`)
+  against a released binary. `release.yml` invokes it on the release commit
+  after the release is public, and its `move-v0` job moves the `v0` tag that
+  `dotsecenv/dotsecenv@v0` users resolve only after these tests pass.
+  `workflow_dispatch`-able for ad-hoc reruns against an arbitrary version
+  (`-f version=v0.1.5`).
   PR-time action coverage lives in `ci.yml`'s `e2e-action-default-args`
   and `e2e-action-init-config` jobs instead, which exercise `./` against
   the PR's SHA — this workflow only makes sense after a release exists.
@@ -301,13 +303,15 @@ What the script does NOT do — handle manually if needed:
   [`releasetools-cli`](https://github.com/releasetools/cli):
 
   ```bash
-  rt git::release --major --sign --push vX.Y.Z
+  rt git::release --sign --push vX.Y.Z
   ```
 
-  This creates both `vX.Y.Z` and `vX` tags, signs them, and pushes. The
+  This signs the `vX.Y.Z` tag and pushes it. Do not move `v0` by hand. The
   `release.yml` workflow runs hermetic e2e first, then GoReleaser, then
   notarizes Darwin archives, then re-signs checksums, then triggers downstream
-  repos (`packages`, `homebrew-tap`, `plugin`, `website`).
+  repos (`packages`, `homebrew-tap`, `plugin`, `website`). After the GitHub
+  Action tests pass on the release commit, its `move-v0` job signs `v0` with
+  the release key and force-pushes it to that commit.
   For initial release-signing key setup or replacement, use
   [`scripts/generate_release_key.sh`](scripts/generate_release_key.sh); see
   [Release signing key](CLAUDE.md#release-signing-key) for its output and CI secrets.
