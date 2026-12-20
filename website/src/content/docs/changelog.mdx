@@ -11,6 +11,12 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+---
+
+## v0.14.0
+
+_December 15, 2026_
+
 ### Features
 
 - `secret get` no longer warns about decrypting without a terminal. It warns at a terminal when your GPG key has no passphrase, and `vault doctor` reports key protection (`gpg_key_protection`) and the gpg-agent passphrase cache (`gpg_agent_cache`) (#558)
@@ -26,6 +32,7 @@ _Unreleased_
 - `.toolfile` sets `[release] auto = true`, so `/release:propose` from the release agent plugin can offer a release of what has landed since the last tag (#591)
 - **Breaking**: the shell plugins no longer read `DOTSECENV_CONFIG_DIR`. Its only use was the default location of the trusted directories list, which `DOTSECENV_TRUSTED_DIRS_FILE` already sets. If you exported `DOTSECENV_CONFIG_DIR`, export `DOTSECENV_TRUSTED_DIRS_FILE=<that directory>/trusted_dirs` instead, or the plugin asks you to trust your directories again (#567)
 - A dotsecenv release starts when a maintainer pushes its signed version tag. The release declaration assigns tagging to that manual step. (#554)
+- `.toolfile` sets `[releasetools] release_tag_by = "user"` in place of `release.tagging: manual` in `.releasetools.yaml`. The maintainer's machine still signs the version tag, and any tool there, ship-it included, may push it once the release pull request merges (#592)
 - Website CI runs `make lint` (markdownlint and ESLint) before the build, so a lint error fails the pull request instead of only the local pre-push hook (#540)
 - The website forces glob 14.0.6+ and minimatch 11.0.10+ through pnpm overrides, clearing security alerts in its lint dependencies that Dependabot could not update (#586)
 - The website forces css-what 8.1.0+ through a pnpm override, clearing the security alerts that svgo and css-select pull in with css-what 7 (#589)
@@ -33,6 +40,10 @@ _Unreleased_
 - The release bump runs `scripts/set-docs-version.py`, which sets the version that the Docs7 install and `version` examples in `docs/` write out (#542)
 - `make test-managers` copies the plugin into Oh My Zsh in local mode, as it already did for Oh My Bash, so the test passes from a linked git worktree (#543)
 - The plugin manager tests trust their test directory with a `<sha256> <dir>` entry, the format the plugin has read since #525, and print a failed container's output instead of exiting silently. The shell plugin tests pass when a git hook runs them (#541)
+- The Docs7 copy in `docs/` documents the naming rules for secret keys and namespaces, with valid and invalid examples, in the architecture page and the CLI reference (#571)
+- Go dependency updates: Go 1.27.5, bubbletea 2.4.1 and `golang.org/x/term` 0.49.0 (#580, #551, #553, #581, #604, #582)
+- Website dependency updates: astro 7.5.2 and its ecosystem, starlight-blog 0.31.1, sharp 0.35.6, fontsource 5.3.2, eslint 10.17.0, eslint-plugin-mdx 3.10.2, typescript-eslint 8.76.0, asciinema-player 3.19.0, markdownlint-cli 0.50.1, cross-spawn 7.1.2, and glob 15 for the `glob@<14.0.6` override (#552, #584, #565, #602, #578, #561, #575, #597, #559, #590, #599, #549, #579, #600, #547, #546, #570, #587)
+- Tooling and CI updates: pnpm 12.30.0, uv 0.13.17, `astral-sh/setup-uv` 10.4.2, `actions/setup-node` 7.2.0, `anchore/sbom-action` 0.24.4, `crazy-max/ghaction-import-gpg` 7.1.0, `step-security/harden-runner` 2.24.0 and `releasetools/actions` 0.14.0 (#545, #560, #574, #583, #606, #550, #564, #573, #585, #598, #603, #605, #544, #563, #572, #566, #548, #577, #569, #562, #601)
 
 ---
 
