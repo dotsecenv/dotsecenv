@@ -13,7 +13,7 @@ _Unreleased_
 
 ### Other
 
-- The Oh My Bash plugin-manager test calls the `.secenv` loader directly, as the zsh and fish tests do, so it passes in the release workflow's non-terminal shell (#609)
+- Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
 
 ---
 
