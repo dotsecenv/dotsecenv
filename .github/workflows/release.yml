@@ -35,17 +35,11 @@ jobs:
           version: "0.13.17"
           enable-cache: false
 
-      - name: Install the release tools
-        uses: releasetools/cli@v0
-
-      # The three-way rule this used to spell out inline: a release with assets
-      # stops the run, one with none is a prior attempt that failed partway and
-      # is allowed through, and no release at all is the ordinary case.
-      #
-      # The inline version sent every gh failure to /dev/null and read it as
-      # "no release", so an expired token or a rate limit reported every tag as
-      # unreleased. github::assert_release_absent separates a 404 from a failure
-      # to get one.
+      # A release with assets stops the run: it may already be downloaded, and
+      # tag protection means the only way forward is the next version. A
+      # release with no assets is a prior run that failed partway and is let
+      # through. A 404 means no release. Any other gh failure stops the run, so
+      # an expired token or a rate limit never reads as "no release".
       - name: Verify no existing release for tag
         env:
           # GH_REPO and TAG carry values the runner already publishes, as GITHUB_REPOSITORY
@@ -56,12 +50,25 @@ jobs:
           TAG: ${{ github.ref_name }} # = $GITHUB_REF_NAME
         run: |
           set -euo pipefail
-          if ! rt github::assert_release_absent "$TAG"; then
-            echo "::error::Tag protection rules prevent moving or deleting release tags, so the only forward path is a new version."
-            echo "::error::To ship a fix: bump the version (next patch) and cut a new tag."
-            echo "::error::To withdraw the existing release: retract it (see scripts/retract-version.sh)."
+          status=0
+          assets=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets | length' 2>&1) || status=$?
+          if [[ $status -ne 0 ]]; then
+            if [[ "$assets" == *"HTTP 404"* ]]; then
+              echo "No release exists for $TAG."
+              exit 0
+            fi
+            echo "::error::Could not ask GitHub about the release for $TAG: $assets"
             exit 1
           fi
+          if [[ "$assets" == "0" ]]; then
+            echo "Release $TAG exists with no assets, a prior run that failed partway; continuing."
+            exit 0
+          fi
+          echo "::error::Release $TAG already exists with $assets asset(s)."
+          echo "::error::Tag protection rules prevent moving or deleting release tags, so the only forward path is a new version."
+          echo "::error::To ship a fix: bump the version (next patch) and cut a new tag."
+          echo "::error::To withdraw the existing release: retract it (see scripts/retract-version.sh)."
+          exit 1
 
       - name: Verify agent plugin versions match release tag
         run: |

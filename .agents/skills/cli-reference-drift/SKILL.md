@@ -59,7 +59,7 @@ Known false positives to ignore:
 
 ## Release gate
 
-This is a pre-release step. Before running `rt git::release` (see
+This is a pre-release step. Before tagging a release (see
 [CLAUDE.md](../../CLAUDE.md) "Release new version"), run this check and resolve
 any drift. Do not release with an out-of-sync CLI reference. The page is the
 canonical CLI reference at <https://dotsecenv.com/reference/>; keeping it honest
