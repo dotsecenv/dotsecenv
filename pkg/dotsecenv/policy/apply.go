@@ -2,6 +2,7 @@ package policy
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
@@ -17,10 +18,12 @@ import (
 // narrowed by policy; user's `vault` list is filtered by `approved_vault_paths`.
 //
 // Behavior semantics (stricter wins): a policy `behavior.*` value is a floor.
-// `true` is the stricter value, so a policy `true` replaces a user `false`
-// with a "policy overrides user X" warning, and a policy `false` leaves a
-// user `true` alone with no warning. `post_quantum_encryption` is ordered
-// off < warn < require and follows the same rule.
+// Each field lists its values least strict first (behaviorField.values). A
+// policy value later in that list replaces the user's with a "policy
+// overrides user X" warning; a user value later in the list is kept with no
+// warning.
+// `post_quantum_encryption` is a level, ordered off < warn < require, and
+// follows the same rule.
 //
 // gpg.program semantics (policy overrides user): paths have no order, so the
 // policy value replaces the user's. A different value emits a "policy
@@ -72,10 +75,10 @@ func Apply(cfg config.Config, p Policy) (config.Config, []string) {
 }
 
 // applyBehaviorFloor raises each behavior.* sub-field to the policy's value
-// when the policy is stricter (`true`). A user value that is already stricter
-// than the policy is kept. When policy raises an explicit user `false`, it
-// appends a "policy overrides user behavior.X" warning so the change is
-// visible. Returns the updated BehaviorConfig and warnings slice.
+// when the policy's value comes later in the field's values list. A user
+// value that is already stricter than the policy is kept. When policy raises
+// an explicit user value, it appends a "policy overrides user behavior.X"
+// warning so the change is visible. Returns the updated BehaviorConfig and warnings slice.
 func applyBehaviorFloor(user, pol config.BehaviorConfig, polOrigins map[string]string, warnings []string) (config.BehaviorConfig, []string) {
 	for _, fld := range behaviorFields {
 		polVal := fld.get(pol)
@@ -83,7 +86,7 @@ func applyBehaviorFloor(user, pol config.BehaviorConfig, polOrigins map[string]s
 			continue // policy doesn't constrain this field
 		}
 		userVal := fld.get(user)
-		if userVal != nil && *userVal && !*polVal {
+		if userVal != nil && slices.Index(fld.values, *userVal) > slices.Index(fld.values, *polVal) {
 			continue // user is stricter than the policy floor
 		}
 		if userVal != nil && *userVal != *polVal {
