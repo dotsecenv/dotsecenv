@@ -13,7 +13,7 @@ _Unreleased_
 
 ### Features
 
-- **Breaking**: a policy `behavior.*` value is now a floor, and the stricter of the user's value and the policy's applies. A policy `true` still replaces a user's `false` with a warning. A policy `false` no longer turns off a toggle the user set to `true` (#596)
+- **Breaking**: a policy `behavior.*` value is now a floor, and the stricter of the user's value and the policy's applies. A policy `true` still replaces a user's `false` with a warning. A policy `false` no longer turns off a toggle the user set to `true` (#594)
 - Post-quantum encryption (experimental): `behavior.post_quantum_encryption` (`off`, `warn`, `require`) makes dotsecenv encrypt to ML-KEM-768+X25519 subkeys (RFC 9980) and can be set in a policy fragment. `identity create --algo P384-MLKEM768` or `ED25519-MLKEM768` creates a post-quantum identity. Needs GnuPG 2.5.25 or later. See [Post-Quantum Encryption](/concepts/post-quantum/) (#596)
 
 ### Bug Fixes
@@ -27,6 +27,7 @@ _Unreleased_
 - Renovate refreshes the lock files every week and merges the pnpm refresh on its own once checks pass (#611)
 - Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
 - `dotsecenv/dotsecenv@v0` moves to a new release only after the GitHub Action tests pass on that release's commit. The release workflow moves `v0`, a lightweight tag on the release commit; maintainers push only the `vX.Y.Z` tag (#612)
+- The release workflow checks for an existing release with `gh` instead of installing the `rt` CLI through an unpinned action, and the release docs point at `/release:release` (#613)
 
 ---
 
