@@ -7,7 +7,10 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/crypto"
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/gpg"
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/output"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
 )
 
@@ -42,6 +45,10 @@ func (c *CLI) Validate() *Error {
 	_, _ = fmt.Fprintf(c.output.Stdout(), "Vault Configuration:\n")
 	vaultCount := 0
 	hasErrors := false
+	// Under warn and require, values without post-quantum protection are listed.
+	level := c.config.PostQuantumEncryption()
+	checkPostQuantum := level == config.PostQuantumWarn || level == config.PostQuantumRequire
+	classicalValues := 0
 	hasHashMismatch := false
 
 	for i, entry := range c.vaultResolver.GetConfig().Entries {
@@ -194,12 +201,28 @@ func (c *CLI) Validate() *Error {
 					_, _ = fmt.Fprintf(c.output.Stdout(), "      - %s (%s)", identity.UID, name)
 				}
 
-				if c.config.IsAlgorithmAllowed(algo, bits) {
-					_, _ = fmt.Fprintf(c.output.Stdout(), " ✓\n")
-				} else {
+				if !c.config.IsAlgorithmAllowed(algo, bits) {
 					_, _ = fmt.Fprintf(c.output.Stdout(), " ✗ (not allowed by requirements)\n")
 					return NewError(fmt.Sprintf("algorithm not allowed: %s", algo), ExitAlgorithmNotAllowed)
 				}
+				// Secrets are encrypted to the stored key's subkeys, so check those
+				// too. A missing public_key is already reported as a vault error.
+				var subkeys []gpg.SubkeyAlgorithm
+				var subErr error
+				if identity.PublicKey != "" {
+					subkeys, subErr = gpg.EncryptionSubkeyAlgorithmsOf(identity.PublicKey)
+				}
+				if subErr != nil {
+					_, _ = fmt.Fprintf(c.output.Stdout(), " ✗ (cannot read the stored public key)\n")
+					return NewError(fmt.Sprintf("identity %s: %v", identity.Fingerprint, subErr), ExitVaultError)
+				}
+				for _, sub := range subkeys {
+					if !c.config.IsAlgorithmAllowed(sub.Algorithm, sub.Bits) {
+						_, _ = fmt.Fprintf(c.output.Stdout(), " ✗ (encryption subkey %s not allowed by requirements)\n", sub.Algorithm)
+						return NewError(fmt.Sprintf("algorithm not allowed: encryption subkey %s", sub.Algorithm), ExitAlgorithmNotAllowed)
+					}
+				}
+				_, _ = fmt.Fprintf(c.output.Stdout(), " ✓\n")
 			}
 		}
 
@@ -235,6 +258,10 @@ func (c *CLI) Validate() *Error {
 					} else {
 						_, _ = fmt.Fprintf(c.output.Stdout(), "        [%d] added at %s ✓\n", j+1, value.AddedAt.Format("2006-01-02 15:04:05"))
 					}
+					if checkPostQuantum && valueLacksPostQuantum(&secret.Values[j]) {
+						_, _ = fmt.Fprintf(c.output.Stdout(), "            no post-quantum protection\n")
+						classicalValues++
+					}
 				}
 			}
 		}
@@ -243,6 +270,10 @@ func (c *CLI) Validate() *Error {
 
 	if vaultCount == 0 {
 		_, _ = fmt.Fprintf(c.output.Stdout(), "  (No vaults configured)\n\n")
+	}
+
+	if classicalValues > 0 {
+		c.output.Warnf(output.CodeWarnGeneric, "%d value(s) have no post-quantum protection; store each secret again to re-encrypt it", classicalValues)
 	}
 
 	_, _ = fmt.Fprintf(c.output.Stdout(), "=== Validation Complete ===\n")

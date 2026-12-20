@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os/exec"
 	"strconv"
 	"strings"
 )
@@ -23,11 +22,14 @@ func (c *GPGClient) runWithAgent(args []string, input []byte) ([]byte, error) {
 // runWithAgentStatus is runWithAgent, and also returns the stderr output.
 // The output includes the "[GNUPG:]" status lines because --status-fd=2 is set.
 func (c *GPGClient) runWithAgentStatus(args []string, input []byte) ([]byte, string, error) {
-	args = append(args, "--status-fd=2")
+	// Options go first: gpg stops reading options after a command's operand
+	// (as in "--change-passphrase <fingerprint>").
+	options := []string{"--status-fd=2"}
 	if c.NoPinentry {
-		args = append(args, "--pinentry-mode=error", "--batch", "--no-tty")
+		options = append(options, "--pinentry-mode=error", "--batch", "--no-tty")
 	}
-	cmd := exec.Command(GetGPGProgram(), args...)
+	args = append(options, args...)
+	cmd := Command(args...)
 	cmd.Stdin = bytes.NewReader(input)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr

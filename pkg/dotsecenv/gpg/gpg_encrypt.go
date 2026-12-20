@@ -39,13 +39,14 @@ func (c *GPGClient) EncryptToRecipients(plaintext []byte, publicKeyBase64List []
 			return "", fmt.Errorf("failed to parse recipient key %d: %w", i, err)
 		}
 
-		// Check if key can encrypt (has encryption-capable subkeys)
-		if !IsKeyEncryptionCapable(key) {
-			uid := "unknown"
-			if keyEntity := key.GetEntity(); keyEntity != nil {
-				uid, _ = GetKeyUID(key)
-			}
-			return "", fmt.Errorf("recipient %s has a signing-only key and cannot decrypt messages (requires an encryption-capable subkey)", uid)
+		// Pick the encryption subkey the post-quantum level calls for. This
+		// also rejects a key with no encryption-capable subkey.
+		key, warning, err := selectRecipientKey(key, c.PostQuantum)
+		if err != nil {
+			return "", err
+		}
+		if warning != "" {
+			c.warn(warning)
 		}
 
 		if err := recipients.AddKey(key); err != nil {

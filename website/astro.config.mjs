@@ -197,6 +197,7 @@ export default defineConfig({
             { label: 'Audit Trail', slug: 'concepts/audit-trail' },
             { label: 'Behavior Settings', slug: 'concepts/behavior-settings' },
             { label: 'Security Policies', slug: 'concepts/security-policies' },
+            { label: 'Post-Quantum Encryption', slug: 'concepts/post-quantum' },
             { label: 'Key Scope', slug: 'concepts/key-scope' },
             { label: 'Standards Compliance', slug: 'concepts/compliance' },
             { label: 'Comparison', slug: 'concepts/comparison' },

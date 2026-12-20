@@ -21,6 +21,7 @@ import (
 	// Or rename dotsecenv crypto package to "common"? user asked for "crypto" namespace? No, user asked for "config, gpg, identity".
 	// I chose "crypto" for shared logic.
 	// I will alias dotsecenv/crypto as "dscrypto".
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	dscrypto "github.com/dotsecenv/dotsecenv/pkg/dotsecenv/crypto"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/identity"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
@@ -28,14 +29,19 @@ import (
 
 // KeyInfo holds information about a GPG key.
 type KeyInfo struct {
-	Fingerprint     string
-	UID             string
-	Algorithm       string
-	AlgorithmBits   int
-	CreatedAt       time.Time
-	ExpiresAt       *time.Time
-	CanEncrypt      bool
-	PublicKeyBase64 string
+	Fingerprint   string
+	UID           string
+	Algorithm     string
+	AlgorithmBits int
+	CreatedAt     time.Time
+	ExpiresAt     *time.Time
+	CanEncrypt    bool
+	// HasPostQuantumSubkey reports a usable ML-KEM encryption subkey (RFC 9980).
+	HasPostQuantumSubkey bool
+	// EncryptionSubkeys lists the algorithms of the usable encryption subkeys,
+	// which approved_algorithms checks along with the primary key.
+	EncryptionSubkeys []SubkeyAlgorithm
+	PublicKeyBase64   string
 }
 
 // Client defines the interface for GPG operations.
@@ -62,12 +68,27 @@ type GPGClient struct {
 	Validator *dscrypto.AlgorithmValidator
 	// NoPinentry prevents agent-backed operations from launching pinentry.
 	NoPinentry bool
+	// PostQuantum is the effective behavior.post_quantum_encryption level.
+	// It decides which encryption subkey a recipient is encrypted to.
+	PostQuantum config.PostQuantumLevel
+	// Warn receives post-quantum warnings. Nil drops them.
+	Warn func(message string)
+
+	// warnedClassicalRead limits the classical-value warning to one per run.
+	warnedClassicalRead bool
+}
+
+// warn passes message to Warn when one is set.
+func (c *GPGClient) warn(message string) {
+	if c.Warn != nil {
+		c.Warn(message)
+	}
 }
 
 // DefaultGPGClient is the default client instance.
 var DefaultGPGClient = &GPGClient{}
 
-// GPG Algorithm IDs (RFC 4880/9580)
+// OpenPGP public-key algorithm IDs (RFC 4880, RFC 9580, RFC 9980)
 const (
 	GPGAlgoRSA            = 1
 	GPGAlgoRSAEncryptOnly = 2 // Deprecated
@@ -77,8 +98,12 @@ const (
 	GPGAlgoECDH           = 18
 	GPGAlgoECDSA          = 19
 	GPGAlgoEdDSA          = 22
-	GPGAlgoX25519         = 24 // Non-standard GPG extension
-	GPGAlgoX448           = 25 // Non-standard GPG extension
+	GPGAlgoX25519         = 25
+	GPGAlgoX448           = 26
+	GPGAlgoEd25519        = 27
+	GPGAlgoEd448          = 28
+	GPGAlgoMLKEM768X25519 = 35 // RFC 9980 hybrid encryption
+	GPGAlgoMLKEM1024X448  = 36 // RFC 9980 hybrid encryption
 )
 
 // curveMappings maps GPG/Standard curve names to DotSecEnv display names
@@ -123,6 +148,14 @@ func getGPGAlgoName(id int) string {
 		return "X25519"
 	case GPGAlgoX448:
 		return "X448"
+	case GPGAlgoEd25519:
+		return "EdDSA Ed25519"
+	case GPGAlgoEd448:
+		return "EdDSA Ed448"
+	case GPGAlgoMLKEM768X25519:
+		return "ML-KEM-768+X25519"
+	case GPGAlgoMLKEM1024X448:
+		return "ML-KEM-1024+X448"
 	default:
 		return "Unknown"
 	}
@@ -248,7 +281,7 @@ func (c *GPGClient) ExtractAlgorithmAndCurve(fullAlgorithm string) (algorithm st
 
 // getPublicKeyBinary retrieves the public key from GPG and returns it as binary.
 func getPublicKeyBinary(fingerprint string) ([]byte, error) {
-	cmd := exec.Command(GetGPGProgram(), "--export", fingerprint)
+	cmd := Command("--export", fingerprint)
 	cmd.Stderr = nil
 
 	output, err := cmd.Output()
@@ -424,7 +457,7 @@ func getAlgorithmBitsFromKey(entity any) int {
 
 // getAlgorithmBitsFromFingerprint retrieves the algorithm bit length from GPG.
 func getAlgorithmBitsFromFingerprint(fingerprint string) int {
-	cmd := exec.Command(GetGPGProgram(), "--with-colons", "--list-public-keys", fingerprint)
+	cmd := Command("--with-colons", "--list-public-keys", fingerprint)
 	cmd.Stderr = nil
 
 	output, err := cmd.Output()
@@ -450,7 +483,7 @@ func getAlgorithmBitsFromFingerprint(fingerprint string) int {
 
 // GetKeyCreationTime retrieves the key creation time from GPG.
 func (c *GPGClient) GetKeyCreationTime(fingerprint string) time.Time {
-	cmd := exec.Command(GetGPGProgram(), "--with-colons", "--list-public-keys", fingerprint)
+	cmd := Command("--with-colons", "--list-public-keys", fingerprint)
 	cmd.Stderr = nil
 
 	output, err := cmd.Output()
@@ -476,7 +509,7 @@ func (c *GPGClient) GetKeyCreationTime(fingerprint string) time.Time {
 
 // GetKeyExpiration retrieves the key expiration time from GPG.
 func (c *GPGClient) GetKeyExpiration(fingerprint string) *time.Time {
-	cmd := exec.Command(GetGPGProgram(), "--with-colons", "--list-public-keys", fingerprint)
+	cmd := Command("--with-colons", "--list-public-keys", fingerprint)
 	cmd.Stderr = nil
 
 	output, err := cmd.Output()
@@ -503,7 +536,7 @@ func (c *GPGClient) GetKeyExpiration(fingerprint string) *time.Time {
 
 // isKeyExpired checks if a key is expired using gpg --list-keys.
 func (c *GPGClient) isKeyExpired(fingerprint string) bool {
-	cmd := exec.Command(GetGPGProgram(), "--list-keys", "--with-colons", fingerprint)
+	cmd := Command("--list-keys", "--with-colons", fingerprint)
 	output, err := cmd.Output()
 	if err != nil {
 		return false
@@ -581,18 +614,22 @@ func (c *GPGClient) GetPublicKeyInfo(fingerprint string) (*KeyInfo, error) {
 	}
 
 	canEncrypt := IsKeyEncryptionCapable(key)
+	hasPostQuantumSubkey, _ := encryptionKinds(key)
 	createdAt := c.GetKeyCreationTime(fingerprint)
 	expiresAt := c.GetKeyExpiration(fingerprint)
 
 	return &KeyInfo{
-		Fingerprint:     fingerprint,
-		UID:             uid,
-		Algorithm:       algo,
-		AlgorithmBits:   bits,
-		CreatedAt:       createdAt,
-		ExpiresAt:       expiresAt,
-		CanEncrypt:      canEncrypt,
-		PublicKeyBase64: base64.StdEncoding.EncodeToString(keyBinary),
+		Fingerprint:   fingerprint,
+		UID:           uid,
+		Algorithm:     algo,
+		AlgorithmBits: bits,
+		CreatedAt:     createdAt,
+		ExpiresAt:     expiresAt,
+		CanEncrypt:    canEncrypt,
+
+		HasPostQuantumSubkey: hasPostQuantumSubkey,
+		EncryptionSubkeys:    encryptionSubkeyAlgorithms(key),
+		PublicKeyBase64:      base64.StdEncoding.EncodeToString(keyBinary),
 	}, nil
 }
 
@@ -628,7 +665,7 @@ func (c *GPGClient) GetSecretKeyFromAgent(fingerprint string) (*crypto.Key, erro
 		return nil, fmt.Errorf("fingerprint cannot be empty")
 	}
 
-	cmd := exec.Command(GetGPGProgram(), "--with-colons", "--list-secret-keys", fingerprint)
+	cmd := Command("--with-colons", "--list-secret-keys", fingerprint)
 	cmd.Stderr = nil
 
 	output, err := cmd.Output()
@@ -671,6 +708,20 @@ func GetKeyFingerprint(publicKeyBase64 string) (string, error) {
 	}
 
 	return key.GetFingerprint(), nil
+}
+
+// EncryptionSubkeyAlgorithmsOf lists the usable encryption subkey algorithms
+// of a base64-encoded public key, as a vault stores it.
+func EncryptionSubkeyAlgorithmsOf(publicKeyBase64 string) ([]SubkeyAlgorithm, error) {
+	keyBinary, err := base64.StdEncoding.DecodeString(publicKeyBase64)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode key from base64: %w", err)
+	}
+	key, err := crypto.NewKey(keyBinary)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse key: %w", err)
+	}
+	return encryptionSubkeyAlgorithms(key), nil
 }
 
 // ExportPublicKeyBase64 exports a key as base64-encoded binary.
@@ -724,7 +775,7 @@ type SecretKeyInfo struct {
 // ListSecretKeys lists all secret keys available in the GPG keyring.
 // Returns a list of SecretKeyInfo structs with fingerprint and UID.
 func (c *GPGClient) ListSecretKeys() ([]SecretKeyInfo, error) {
-	cmd := exec.Command(GetGPGProgram(), "--with-colons", "--list-secret-keys")
+	cmd := Command("--with-colons", "--list-secret-keys")
 	cmd.Stderr = nil
 
 	output, err := cmd.Output()

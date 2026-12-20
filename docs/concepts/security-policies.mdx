@@ -78,7 +78,7 @@ These describe what the user is permitted to do. Multiple fragments are unioned 
 
 | Field | What it controls |
 |---|---|
-| `approved_algorithms` | Which key algorithms, curves, and minimum bit-sizes the user may use |
+| `approved_algorithms` | Which key algorithms, curves, and minimum bit-sizes the user may use, for the signing key and every encryption subkey |
 | `approved_vault_paths` | Which paths the user's `vault:` entries (and `-v` flags) may resolve to |
 
 The intersection is the safety net. A user can never gain capability by writing something the policy did not allow. They can only lose capability the policy takes away.
@@ -93,6 +93,7 @@ The merged `gpg.program` replaces whatever the user wrote. A merged `behavior.*`
 |---|---|
 | `behavior.require_explicit_vault_upgrade` | Force users to run `vault doctor` rather than auto-upgrading |
 | `behavior.restrict_to_configured_vaults` | Reject `-v` flags; only honor vaults from config |
+| `behavior.post_quantum_encryption` | Level of [post-quantum encryption](/concepts/post-quantum) to insist on: `off`, `warn` or `require` |
 | `gpg.program` | Pin the GPG binary path (e.g. `/usr/bin/gpg`) |
 
 If two fragments disagree on a scalar, dotsecenv prints a `policy conflict` warning so admins notice the disagreement. The conflict still resolves (last-set wins), but the warning is the breadcrumb to fix it.
@@ -108,6 +109,8 @@ For behavior toggles, "unset" and "set to `false`" are different things. A fragm
 This matters when you compose fragments. If you want `99-overrides.yaml` to relax a setting back to `false`, write it explicitly. An omission will not undo an earlier `true`.
 
 That `false` relaxes the policy, not the user. A user who set the toggle to `true` in their own config keeps it.
+
+`behavior.post_quantum_encryption` follows the same rule with three levels, where `off` is the least strict and `require` the strictest. Between fragments the last one to set it wins. Between the merged policy and the user config the stricter level applies.
 
 ## Writing fragments
 
@@ -127,13 +130,14 @@ approved_vault_paths:   # allow-list
 behavior:               # scalars
   require_explicit_vault_upgrade:
   restrict_to_configured_vaults:
+  post_quantum_encryption:
 gpg:                    # scalar
   program:
 ```
 
 A fragment may **not** set `login:` or `vault:`. Identity and vault paths belong to the user, not the admin. Setting either in a fragment is a hard error at load time (`ExitConfigError`).
 
-Empty allow-lists are also an error. Writing `approved_algorithms: []` would mean "no algorithm is approved", which would lock everyone out, so dotsecenv refuses. Omit the field entirely if you do not want to constrain it. An `ECC` or `EdDSA` entry with no `curves` is refused for the same reason: it allows no curve, in a policy and in user config alike.
+Empty allow-lists are also an error. Writing `approved_algorithms: []` would mean "no algorithm is approved", which would lock everyone out, so dotsecenv refuses. Omit the field entirely if you do not want to constrain it. An `ECC`, `EdDSA` or `ML-KEM` entry with no `curves` is refused for the same reason: it allows no curve, in a policy and in user config alike.
 
 ## When policy goes wrong
 
@@ -148,7 +152,7 @@ Errors map to distinct exit codes so CI can tell them apart:
 | Forbidden key in a fragment (`login`, `vault`) | `2` (Configuration error) |
 | Malformed YAML | `2` (Configuration error) |
 | Empty allow-list (`approved_algorithms: []`) | `1` (General error) |
-| `ECC` or `EdDSA` entry with no `curves` | `1` (General error) |
+| `ECC`, `EdDSA` or `ML-KEM` entry with no `curves` | `1` (General error) |
 
 The two CLI commands below (`policy list` and `policy validate`) are deliberately standalone. They keep working when the policy is broken, which is the moment you actually need to inspect it. They do not load the user config or open vaults.
 

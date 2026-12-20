@@ -24,7 +24,7 @@ type GPGConfig struct {
 }
 
 // BehaviorConfig holds granular behavior settings.
-// All fields are *bool to distinguish between "not set" (nil) and "explicitly false".
+// The toggles are *bool to distinguish between "not set" (nil) and "explicitly false".
 type BehaviorConfig struct {
 	// RequireExplicitVaultUpgrade when true prevents automatic vault format upgrades.
 	// Users upgrade with `dotsecenv vault doctor`.
@@ -32,6 +32,10 @@ type BehaviorConfig struct {
 
 	// RestrictToConfiguredVaults when true ignores CLI -v flags and uses only config vaults.
 	RestrictToConfiguredVaults *bool `yaml:"restrict_to_configured_vaults,omitempty"`
+
+	// PostQuantumEncryption sets how strictly post-quantum encryption is
+	// enforced: off (default), warn or require. Empty means not set.
+	PostQuantumEncryption PostQuantumLevel `yaml:"post_quantum_encryption,omitempty"`
 }
 
 // Login represents authenticated login state with cryptographic proof.
@@ -128,6 +132,13 @@ func DefaultConfig() Config {
 				},
 				MinBits: 255,
 			},
+			{
+				// Post-quantum encryption subkeys (RFC 9980). Only used by
+				// keys that have one; signing still uses the entries above.
+				Algo:    "ML-KEM",
+				Curves:  []string{"ML-KEM-768+X25519"},
+				MinBits: 768,
+			},
 		},
 		Vault: []string{},                 // No default vaults from library; caller must populate
 		GPG:   GPGConfig{Program: "PATH"}, // Default to PATH inference
@@ -181,8 +192,20 @@ func (c Config) IsAlgorithmAllowed(algo string, bits int) bool {
 		return false
 	}
 
+	// An X25519 or X448 encryption subkey uses the Ed25519 or Ed448 curve,
+	// so the EdDSA entry approves it.
+	switch algo {
+	case "X25519":
+		algo = "EdDSA Ed25519"
+	case "X448":
+		algo = "EdDSA Ed448"
+	}
+
 	// Extract the base algorithm name (e.g., "ECC" from "ECC P-384", "RSA" from "RSA-4096")
 	algoName := crypto.ExtractAlgorithmName(algo)
+	if strings.HasPrefix(algo, "ML-KEM-") {
+		algoName = "ML-KEM"
+	}
 
 	// validateAsymmetricAgainstRequirements validates an asymmetric algorithm against requirements
 	for _, req := range c.ApprovedAlgorithms {
@@ -192,21 +215,24 @@ func (c Config) IsAlgorithmAllowed(algo string, bits int) bool {
 				return false
 			}
 
-			// For ECC and EdDSA, check allowed curves
-			if req.Algo == "ECC" || req.Algo == "EdDSA" {
+			// For ECC, EdDSA and ML-KEM, check allowed curves
+			if FamilyHasCurves(req.Algo) {
 				if len(req.Curves) == 0 {
 					// No allowed curves specified, reject all
 					return false
 				}
 
 				// Extract curve from algo
-				// "ECC P-521" -> "P-521", "EdDSA Ed25519" -> "Ed25519"
+				// "ECC P-521" -> "P-521", "EdDSA Ed25519" -> "Ed25519";
+				// an ML-KEM parameter set is its own "curve".
 				var curve string
 				switch req.Algo {
 				case "ECC":
 					curve = strings.TrimPrefix(algo, "ECC ")
 				case "EdDSA":
 					curve = strings.TrimPrefix(algo, "EdDSA ")
+				case "ML-KEM":
+					curve = algo
 				}
 				curve = strings.TrimSpace(curve)
 				return isCurveAllowed(curve, req.Curves)
@@ -217,6 +243,12 @@ func (c Config) IsAlgorithmAllowed(algo string, bits int) bool {
 	}
 
 	return false
+}
+
+// FamilyHasCurves reports whether an approved_algorithms family is narrowed
+// by its curves list. An entry of such a family with no curves allows none.
+func FamilyHasCurves(algo string) bool {
+	return algo == "ECC" || algo == "EdDSA" || algo == "ML-KEM"
 }
 
 // isCurveAllowed checks if a curve is in the allowed list

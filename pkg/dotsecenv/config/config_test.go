@@ -181,3 +181,34 @@ vault:
 		t.Errorf("expected custom error message, got: %v", err)
 	}
 }
+
+// Encryption subkeys are checked too: X25519 and X448 count as the Ed25519
+// and Ed448 curves, and ML-KEM is its own family listed by parameter set.
+func TestIsAlgorithmAllowed_EncryptionSubkeys(t *testing.T) {
+	def := DefaultConfig()
+	ed448Only := Config{ApprovedAlgorithms: []ApprovedAlgorithm{{Algo: "EdDSA", Curves: []string{"Ed448"}, MinBits: 255}}}
+	strictMLKEM := Config{ApprovedAlgorithms: []ApprovedAlgorithm{{Algo: "ML-KEM", Curves: []string{"ML-KEM-768+X25519"}, MinBits: 1024}}}
+	noMLKEM := Config{ApprovedAlgorithms: def.ApprovedAlgorithms[:2]}
+
+	tests := []struct {
+		name string
+		cfg  Config
+		algo string
+		bits int
+		want bool
+	}{
+		{"X25519 under default Ed25519", def, "X25519", 256, true},
+		{"X448 under default Ed448", def, "X448", 448, true},
+		{"X25519 needs Ed25519", ed448Only, "X25519", 256, false},
+		{"ML-KEM-768 in default", def, "ML-KEM-768+X25519", 768, true},
+		{"ML-KEM-1024 not in default", def, "ML-KEM-1024+X448", 1024, false},
+		{"ML-KEM below min_bits", strictMLKEM, "ML-KEM-768+X25519", 768, false},
+		{"ML-KEM without an entry", noMLKEM, "ML-KEM-768+X25519", 768, false},
+		{"ECDH P-384 subkey under ECC", def, "ECC P-384", 384, true},
+	}
+	for _, tt := range tests {
+		if got := tt.cfg.IsAlgorithmAllowed(tt.algo, tt.bits); got != tt.want {
+			t.Errorf("%s: IsAlgorithmAllowed(%q, %d) = %v, want %v", tt.name, tt.algo, tt.bits, got, tt.want)
+		}
+	}
+}

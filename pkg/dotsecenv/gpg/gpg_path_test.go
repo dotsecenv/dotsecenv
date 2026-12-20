@@ -95,3 +95,65 @@ func TestValidateAndSetGPGProgram_NotExecutable(t *testing.T) {
 		t.Errorf("error message should mention 'not an executable': %s", err.Error())
 	}
 }
+
+func TestParseGPGVersion(t *testing.T) {
+	tests := []struct {
+		out  string
+		want [3]int
+		ok   bool
+	}{
+		{"gpg (GnuPG) 2.5.25\nlibgcrypt 1.12.5\n", [3]int{2, 5, 25}, true},
+		{"gpg (GnuPG) 2.4.4\nlibgcrypt 1.10.3\n", [3]int{2, 4, 4}, true},
+		{"gpg (GnuPG/MacGPG2) 2.2.41\n", [3]int{2, 2, 41}, true},
+		{"gpg (GnuPG) 2.5.25-beta3\n", [3]int{2, 5, 25}, true},
+		{"gpg (GnuPG) 2.5\n", [3]int{}, false},
+		{"not gpg\n", [3]int{}, false},
+		{"", [3]int{}, false},
+	}
+	for _, tt := range tests {
+		got, ok := parseGPGVersion(tt.out)
+		if got != tt.want || ok != tt.ok {
+			t.Errorf("parseGPGVersion(%q) = %v, %v; want %v, %v", tt.out, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
+func TestVersionAtLeast(t *testing.T) {
+	minimum := [3]int{2, 5, 25}
+	for v, want := range map[[3]int]bool{
+		{2, 5, 25}: true, {2, 5, 26}: true, {2, 6, 0}: true, {3, 0, 0}: true,
+		{2, 5, 24}: false, {2, 4, 99}: false, {1, 9, 99}: false,
+	} {
+		if got := versionAtLeast(v, minimum); got != want {
+			t.Errorf("versionAtLeast(%v, %v) = %v, want %v", v, minimum, got, want)
+		}
+	}
+}
+
+// A fake gpg that reports a version and echoes its arguments shows whether
+// Command adds --allow-9980.
+func TestCommand_AllowsRFC9980OnlyOnNewGPG(t *testing.T) {
+	previous := GetGPGProgram()
+	t.Cleanup(func() { setGPGProgramInternal(previous) })
+	for version, wantFlag := range map[string]bool{"2.5.25": true, "2.5.24": false, "2.4.4": false} {
+		dir := t.TempDir()
+		fake := filepath.Join(dir, "gpg")
+		script := "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'gpg (GnuPG) " + version + "'; exit 0; fi\necho \"$@\"\n"
+		if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidateAndSetGPGProgram(fake); err != nil {
+			t.Fatal(err)
+		}
+		out, err := Command("--list-keys").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(out), "--allow-9980"); got != wantFlag {
+			t.Errorf("gpg %s: args %q, --allow-9980 present = %v, want %v", version, strings.TrimSpace(string(out)), got, wantFlag)
+		}
+		if got := SupportsPostQuantum(); got != wantFlag {
+			t.Errorf("gpg %s: SupportsPostQuantum() = %v, want %v", version, got, wantFlag)
+		}
+	}
+}

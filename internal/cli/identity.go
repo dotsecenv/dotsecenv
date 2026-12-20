@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/gpg"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/identity"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
@@ -84,6 +85,25 @@ func (c *CLI) IdentityAdd(fingerprint string, addAll bool, vaultPath string, fro
 	return nil
 }
 
+// checkKeyAlgorithms refuses a key whose primary algorithm or any usable
+// encryption subkey algorithm is not in approved_algorithms. A secret is
+// encrypted to a subkey, so an approved primary key alone is not enough.
+func checkKeyAlgorithms(cfg config.Config, info *gpg.KeyInfo) *Error {
+	refuse := func(label, algo string, bits int) *Error {
+		return NewError(fmt.Sprintf("algorithm not allowed: %s%s (%d bits)\n%s%s",
+			label, algo, bits, cfg.GetAllowedAlgorithmsString(), rsaNotAllowedSuffix(algo)), ExitAlgorithmNotAllowed)
+	}
+	if !cfg.IsAlgorithmAllowed(info.Algorithm, info.AlgorithmBits) {
+		return refuse("", info.Algorithm, info.AlgorithmBits)
+	}
+	for _, sub := range info.EncryptionSubkeys {
+		if !cfg.IsAlgorithmAllowed(sub.Algorithm, sub.Bits) {
+			return refuse("encryption subkey ", sub.Algorithm, sub.Bits)
+		}
+	}
+	return nil
+}
+
 // addIdentityToVault builds, signs, and adds an identity to the vault at the given index.
 // signerFingerprint is the current user's key used to sign (vouch for) the new identity.
 func (c *CLI) addIdentityToVault(fingerprint string, signerFingerprint string, index int) *Error {
@@ -92,12 +112,16 @@ func (c *CLI) addIdentityToVault(fingerprint string, signerFingerprint string, i
 		return NewError(fmt.Sprintf("failed to get public key: %v", pubKeyErr), ExitGPGError)
 	}
 
-	if !c.config.IsAlgorithmAllowed(publicKeyInfo.Algorithm, publicKeyInfo.AlgorithmBits) {
-		return NewError(fmt.Sprintf("algorithm not allowed: %s (%d bits)\n%s%s", publicKeyInfo.Algorithm, publicKeyInfo.AlgorithmBits, c.config.GetAllowedAlgorithmsString(), rsaNotAllowedSuffix(publicKeyInfo.Algorithm)), ExitAlgorithmNotAllowed)
+	if algoErr := checkKeyAlgorithms(c.config, publicKeyInfo); algoErr != nil {
+		return algoErr
 	}
 
 	if !publicKeyInfo.CanEncrypt {
 		return NewError(fmt.Sprintf("key %s is not capable of encryption (signing-only key).\nPlease ensure your key has an encryption subkey.", fingerprint), ExitGPGError)
+	}
+
+	if pqErr := checkPostQuantumIdentity(c.config.PostQuantumEncryption(), publicKeyInfo, c.output); pqErr != nil {
+		return pqErr
 	}
 
 	now := time.Now().UTC()
@@ -159,12 +183,16 @@ func (c *CLI) ensureIdentityInVault(fingerprint string, index int) *Error {
 		return NewError(fmt.Sprintf("failed to get public key: %v", pubKeyErr), ExitGPGError)
 	}
 
-	if !c.config.IsAlgorithmAllowed(publicKeyInfo.Algorithm, publicKeyInfo.AlgorithmBits) {
-		return NewError(fmt.Sprintf("algorithm not allowed: %s (%d bits)\n%s%s", publicKeyInfo.Algorithm, publicKeyInfo.AlgorithmBits, c.config.GetAllowedAlgorithmsString(), rsaNotAllowedSuffix(publicKeyInfo.Algorithm)), ExitAlgorithmNotAllowed)
+	if algoErr := checkKeyAlgorithms(c.config, publicKeyInfo); algoErr != nil {
+		return algoErr
 	}
 
 	if !publicKeyInfo.CanEncrypt {
 		return NewError(fmt.Sprintf("key %s is not capable of encryption (signing-only key).\nPlease ensure your key has an encryption subkey.", fingerprint), ExitGPGError)
+	}
+
+	if pqErr := checkPostQuantumIdentity(c.config.PostQuantumEncryption(), publicKeyInfo, c.output); pqErr != nil {
+		return pqErr
 	}
 
 	now := time.Now().UTC()

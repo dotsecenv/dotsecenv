@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"io"
-	"os/exec"
 	"strings"
 
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
@@ -14,7 +13,7 @@ import (
 
 // IdentityCreateOptions holds options for the identity create command.
 type IdentityCreateOptions struct {
-	Algorithm    string // Algorithm to use (P384, P521, ED25519, RSA4096)
+	Algorithm    string // Algorithm to use (P384, P521, ED25519, RSA4096, P384-MLKEM768, ED25519-MLKEM768)
 	Name         string // User's full name
 	Email        string // User's email address
 	TemplateOnly bool   // If true, only output the template without generating
@@ -82,10 +81,28 @@ func identityCreateCore(opts IdentityCreateOptions, cfg *config.Config, io *iden
 			opts.Algorithm, cfg.GetAllowedAlgorithmsString(), opts.Algorithm), ExitAlgorithmNotAllowed)
 	}
 
+	// A post-quantum identity encrypts with an ML-KEM subkey, which
+	// approved_algorithms must allow too.
+	if gpg.SupportedAlgorithms[algo].PostQuantum && !cfg.IsAlgorithmAllowed(gpg.PostQuantumSubkeyAlgorithm, 768) {
+		return NewError(fmt.Sprintf("algorithm '%s' is not allowed by your configuration: its encryption subkey is %s\n\n%s\n\nTo use %s, add this entry to your config's approved_algorithms:\n  - algo: ML-KEM\n    curves:\n      - %s\n    min_bits: 768\nSee https://dotsecenv.com/concepts/post-quantum/ for more details.",
+			opts.Algorithm, gpg.PostQuantumSubkeyAlgorithm, cfg.GetAllowedAlgorithmsString(), opts.Algorithm, gpg.PostQuantumSubkeyAlgorithm), ExitAlgorithmNotAllowed)
+	}
+
 	// RSA is allowed here only because the config opted in; say why it is
 	// still discouraged before generating a key the user will keep for years.
 	if isRSAAlgorithm(algoStr) {
 		_, _ = fmt.Fprintf(io.stderr, "WARNING: %s\nSee %s\n\n", rsaLegacyReason, rsaLegacyDocsURL)
+	}
+
+	// gpg cannot generate a post-quantum key, so there is nothing to template.
+	postQuantum := gpg.SupportedAlgorithms[algo].PostQuantum
+	if postQuantum && opts.TemplateOnly {
+		return NewError(fmt.Sprintf("--template is not available for %s: gpg cannot generate this key, so dotsecenv generates it and there is no template", opts.Algorithm), ExitGeneralError)
+	}
+	if postQuantum && !gpg.SupportsPostQuantum() {
+		minimum := gpg.MinPostQuantumVersion
+		return NewError(fmt.Sprintf("%s needs GnuPG %d.%d.%d or later, and the configured gpg is older or did not report a version",
+			opts.Algorithm, minimum[0], minimum[1], minimum[2]), ExitGPGError)
 	}
 
 	// Validate --no-passphrase requires --name and --email
@@ -122,6 +139,10 @@ func identityCreateCore(opts IdentityCreateOptions, cfg *config.Config, io *iden
 		if email == "" {
 			return NewError("email cannot be empty", ExitGeneralError)
 		}
+	}
+
+	if postQuantum {
+		return createPostQuantumIdentity(algo, name, email, opts, io, hasConfig)
 	}
 
 	// Build template options
@@ -205,9 +226,17 @@ func printSuccessOutput(w io.Writer, name, email, algorithm, fingerprint string,
 		_, _ = fmt.Fprintf(w, "  gpg --armor --export %s\n\n", fingerprint)
 	}
 
-	_, _ = fmt.Fprintf(w, "To export your secret key (keep this safe!):\n")
-	_, _ = fmt.Fprintf(w, "  gpg --armor --export-secret-keys %s\n", fingerprint)
-	_, _ = fmt.Fprintf(w, "  WARNING: Never share your secret key. Store it securely.\n\n")
+	if algo, err := gpg.ParseAlgorithm(algorithm); err == nil && gpg.SupportedAlgorithms[algo].PostQuantum {
+		_, _ = fmt.Fprintf(w, "This secret key cannot be backed up or moved to another machine:\n")
+		_, _ = fmt.Fprintf(w, "  gpg --export-secret-keys leaves the post-quantum subkey out without an error.\n\n")
+		_, _ = fmt.Fprintf(w, "GitHub rejects a public key that carries the post-quantum subkey.\n")
+		_, _ = fmt.Fprintf(w, "To add this key to GitHub for commit signing, export it without the subkey:\n")
+		_, _ = fmt.Fprintf(w, "  gpg --armor --export-filter drop-subkey='usage =~ e' --export %s\n\n", fingerprint)
+	} else {
+		_, _ = fmt.Fprintf(w, "To export your secret key (keep this safe!):\n")
+		_, _ = fmt.Fprintf(w, "  gpg --armor --export-secret-keys %s\n", fingerprint)
+		_, _ = fmt.Fprintf(w, "  WARNING: Never share your secret key. Store it securely.\n\n")
+	}
 
 	if !hasConfig {
 		_, _ = fmt.Fprintf(w, "Next steps:\n")
@@ -234,7 +263,7 @@ func generateGPGKeyWithTemplate(template string, noPinentry bool) (string, *Erro
 
 // exportPublicKeyByFingerprint exports the public key in ASCII armor format.
 func exportPublicKeyByFingerprint(fingerprint string) (string, error) {
-	cmd := exec.Command(gpg.GetGPGProgram(), "--armor", "--export", fingerprint)
+	cmd := gpg.Command("--armor", "--export", fingerprint)
 	output, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("failed to export public key: %w", err)

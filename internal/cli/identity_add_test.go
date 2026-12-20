@@ -260,3 +260,29 @@ func TestIdentityAdd_AlgorithmNotAllowed(t *testing.T) {
 		t.Errorf("expected ExitAlgorithmNotAllowed, got %d", err.ExitCode)
 	}
 }
+
+func TestIdentityAdd_EncryptionSubkeyNotAllowed(t *testing.T) {
+	paths := createTempVaultFiles(t, 1)
+	cli, _, gpgMock, _, _ := newIdentityAddCLI(t, paths)
+
+	cli.config.ApprovedAlgorithms = config.DefaultConfig().ApprovedAlgorithms
+	gpgMock.PublicKeyInfo["AABBCCDD"] = gpg.KeyInfo{
+		Fingerprint:       "AABBCCDD",
+		UID:               "Alice <alice@example.com>",
+		Algorithm:         "EdDSA Ed25519",
+		AlgorithmBits:     255,
+		CanEncrypt:        true,
+		EncryptionSubkeys: []gpg.SubkeyAlgorithm{{Algorithm: "RSA", Bits: 2048}},
+		PublicKeyBase64:   "base64pubkey",
+	}
+
+	err := cli.IdentityAdd("AABBCCDD", false, "", 0)
+	switch {
+	case err == nil:
+		t.Fatal("an approved primary key must not hide an unapproved encryption subkey")
+	case err.ExitCode != ExitAlgorithmNotAllowed:
+		t.Errorf("expected ExitAlgorithmNotAllowed, got %d", err.ExitCode)
+	case !strings.Contains(err.Message, "encryption subkey RSA"):
+		t.Errorf("error should name the subkey, got: %s", err.Message)
+	}
+}

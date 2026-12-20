@@ -21,7 +21,8 @@ import (
 // Each field lists its values least strict first (behaviorField.values). A
 // policy value later in that list replaces the user's with a "policy
 // overrides user X" warning; a user value later in the list is kept with no
-// warning.
+// warning. Toggles are ordered false < true, and `post_quantum_encryption`
+// off < warn < require.
 //
 // gpg.program semantics (policy overrides user): paths have no order, so the
 // policy value replaces the user's. A different value emits a "policy
@@ -80,17 +81,17 @@ func Apply(cfg config.Config, p Policy) (config.Config, []string) {
 func applyBehaviorFloor(user, pol config.BehaviorConfig, polOrigins map[string]string, warnings []string) (config.BehaviorConfig, []string) {
 	for _, fld := range behaviorFields {
 		polVal := fld.get(pol)
-		if polVal == nil {
+		if polVal == "" {
 			continue // policy doesn't constrain this field
 		}
 		userVal := fld.get(user)
-		if userVal != nil && slices.Index(fld.values, *userVal) > slices.Index(fld.values, *polVal) {
+		if userVal != "" && slices.Index(fld.values, userVal) > slices.Index(fld.values, polVal) {
 			continue // user is stricter than the policy floor
 		}
-		if userVal != nil && *userVal != *polVal {
+		if userVal != "" && userVal != polVal {
 			warnings = append(warnings, fmt.Sprintf(
 				"policy overrides user %s: user value %v replaced by %v from %s",
-				fld.name, *userVal, *polVal, polOrigins[fld.name],
+				fld.name, userVal, polVal, polOrigins[fld.name],
 			))
 		}
 		fld.set(&user, polVal)

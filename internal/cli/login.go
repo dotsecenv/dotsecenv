@@ -161,6 +161,10 @@ func (c *CLI) Login(fingerprint string) *Error {
 		return capErr
 	}
 
+	if pqErr := checkPostQuantumIdentity(c.config.PostQuantumEncryption(), publicKeyInfo, c.output); pqErr != nil {
+		return pqErr
+	}
+
 	// Display login info
 	if publicKeyInfo.AlgorithmBits > 0 {
 		_, _ = fmt.Fprintf(c.output.Stdout(), "Logging in with identity: %s (%s %d-bit)\n", publicKeyInfo.UID, publicKeyInfo.Algorithm, publicKeyInfo.AlgorithmBits)

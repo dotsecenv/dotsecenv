@@ -186,9 +186,14 @@ approved_algorithms:
   - algo: EdDSA
     curves: [Ed25519, Ed448]
     min_bits: 255
+  - algo: ML-KEM
+    curves: [ML-KEM-768+X25519]
+    min_bits: 768
 ```
 
 Keys using weaker algorithms are rejected during encryption and signing operations.
+
+dotsecenv checks a key's primary (signing) key and every encryption subkey, because secrets are encrypted to the subkey. An X25519 or X448 encryption subkey counts as the Ed25519 or Ed448 curve of the `EdDSA` entry. `ML-KEM` lists the post-quantum subkeys it approves; see [Post-Quantum Encryption](/concepts/post-quantum).
 
 ### Signature Coverage
 
