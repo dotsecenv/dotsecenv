@@ -52,7 +52,7 @@ func encryptionSubkeyAlgorithms(key *crypto.Key) []SubkeyAlgorithm {
 			continue
 		}
 		sig, err := subkey.Verify(time.Now(), nil)
-		if err != nil || !sig.FlagsValid || !(sig.FlagEncryptCommunications || sig.FlagEncryptStorage) {
+		if err != nil || !sig.FlagsValid || (!sig.FlagEncryptCommunications && !sig.FlagEncryptStorage) {
 			continue
 		}
 		out = append(out, subkeyAlgorithm(pub))
