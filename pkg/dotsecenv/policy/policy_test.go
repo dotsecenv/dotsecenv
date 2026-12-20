@@ -526,7 +526,10 @@ func TestApply_CurvesIntersectToEmpty_AlgoDropped(t *testing.T) {
 	}
 }
 
-func TestApply_PolicyHasNoCurves_UserCurvesRetained(t *testing.T) {
+// An ECC or EdDSA entry with no curves allows no curve, so it never widens
+// the other side. Load rejects such a policy entry; Apply still fails closed
+// for one built directly.
+func TestApply_PolicyHasNoCurves_UserEntryDropped(t *testing.T) {
 	cfg := config.Config{
 		ApprovedAlgorithms: []config.ApprovedAlgorithm{
 			{Algo: "ECC", Curves: []string{"P-384"}, MinBits: 384},
@@ -534,16 +537,51 @@ func TestApply_PolicyHasNoCurves_UserCurvesRetained(t *testing.T) {
 	}
 	pol := Policy{Fragments: []Fragment{
 		{Path: "00.yaml", ApprovedAlgorithms: []config.ApprovedAlgorithm{
-			{Algo: "ECC", MinBits: 384}, // no curves listed → "all curves in family"
+			{Algo: "ECC", MinBits: 384},
 		}},
 	}}
-	out, _ := Apply(cfg, pol)
-	if len(out.ApprovedAlgorithms) != 1 {
-		t.Fatalf("expected 1 entry, got %d", len(out.ApprovedAlgorithms))
+	out, warnings := Apply(cfg, pol)
+	if len(out.ApprovedAlgorithms) != 0 {
+		t.Errorf("expected ECC dropped, got %+v", out.ApprovedAlgorithms)
 	}
-	got := out.ApprovedAlgorithms[0]
-	if len(got.Curves) != 1 || got.Curves[0] != "P-384" {
-		t.Errorf("expected user curves retained, got: %v", got.Curves)
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "no common curves for ECC") {
+		t.Errorf("expected a no-common-curves warning, got: %v", warnings)
+	}
+}
+
+func TestApply_UserHasNoCurves_PolicyDoesNotWiden(t *testing.T) {
+	cfg := config.Config{
+		ApprovedAlgorithms: []config.ApprovedAlgorithm{
+			{Algo: "ECC", MinBits: 384},
+		},
+	}
+	pol := Policy{Fragments: []Fragment{
+		{Path: "00.yaml", ApprovedAlgorithms: []config.ApprovedAlgorithm{
+			{Algo: "ECC", Curves: []string{"P-384"}, MinBits: 384},
+		}},
+	}}
+	if cfg.IsAlgorithmAllowed("ECC P-384", 384) {
+		t.Fatal("precondition: an ECC entry with no curves allows no curve")
+	}
+	out, _ := Apply(cfg, pol)
+	if out.IsAlgorithmAllowed("ECC P-384", 384) {
+		t.Errorf("policy must not add a curve the user did not allow, got %+v", out.ApprovedAlgorithms)
+	}
+}
+
+func TestLoadFromDir_CurveFamilyWithoutCurves_Rejected(t *testing.T) {
+	for _, algo := range []string{"ECC", "EdDSA"} {
+		dir := t.TempDir()
+		writeFragment(t, dir, "00.yaml", "approved_algorithms: [{algo: "+algo+", min_bits: 256}]")
+
+		_, _, err := loadFromDir(dir, secureStat(0))
+		if !errors.Is(err, ErrEmptyAllowList) {
+			t.Errorf("%s without curves: expected ErrEmptyAllowList, got: %v", algo, err)
+			continue
+		}
+		if !strings.Contains(err.Error(), algo) || !strings.Contains(err.Error(), "curves") {
+			t.Errorf("error should name the algorithm and curves, got: %v", err)
+		}
 	}
 }
 

@@ -18,12 +18,14 @@ _Unreleased_
 ### Bug Fixes
 
 - OpenPGP algorithm IDs 25 and 26 are read as X25519 and X448. dotsecenv read them as Ed25519 and Ed448, and did not know IDs 27 and 28 (#596)
+- An `ECC` or `EdDSA` entry with no `curves` in `approved_algorithms` allows no curve, and merging user config with policy no longer reads it as "any curve". Before, a policy could add a curve the user never allowed, and a user could keep a curve that such a policy entry refused. dotsecenv now refuses to load a policy fragment with such an entry (exit code `1`); list the curves to allow (#610)
 
 ### Other
 
 - CI runs `govulncheck` on every Go change (`make vulncheck` locally), so a known vulnerability in the standard library or a dependency fails the build. dotsecenv now builds with Go 1.27.5, which fixes six standard library vulnerabilities that the check reported on 1.27.4 (#596)
 - Renovate refreshes the lock files every week and merges the pnpm refresh on its own once checks pass (#611)
 - Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
+- `dotsecenv/dotsecenv@v0` moves to a new release only after the GitHub Action tests pass on that release's commit. The release workflow moves `v0`, a lightweight tag on the release commit; maintainers push only the `vX.Y.Z` tag (#612)
 
 ---
 
