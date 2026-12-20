@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>MihaiBojin/renovate",
+    "github>MihaiBojin/renovate:lock-file-maintenance",
     "github>MihaiBojin/renovate:automerge-non-major",
     "github>MihaiBojin/renovate:mise-manual",
     "github>MihaiBojin/renovate:astro"
