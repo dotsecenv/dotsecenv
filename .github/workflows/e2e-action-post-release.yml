@@ -1,19 +1,20 @@
 name: E2E Action (post-release)
 run-name: E2E Action (post-release) ${{ inputs.version || 'latest' }}
 
-# POST-RELEASE smoke test for the published GitHub Action. Not a PR-time
-# check — `ci.yml` already exercises the action against `./` + the PR's
-# SHA via `e2e-action-default-args` and `e2e-action-init-config`. This
-# workflow tests the RELEASED ref (`dotsecenv/dotsecenv@v0`) against a
+# POST-RELEASE smoke test for the GitHub Action. Not a PR-time check:
+# `ci.yml` already exercises the action against `./` + the PR's SHA via
+# `e2e-action-default-args` and `e2e-action-init-config`. This workflow
+# runs the action from the checked-out ref (`uses: ./`) against a
 # RELEASED binary (`version: <tag>`), which only makes sense after a
 # release has been published.
 #
 # Invocation:
 #   - `workflow_call` from release.yml's `e2e-action-post-release` job, run
 #     synchronously after the release goes public so failures land in
-#     the release run's graph.
-#   - `workflow_dispatch` for ad-hoc reruns against an arbitrary version
-#     (defaults to 'latest' when no version is given).
+#     the release run's graph. The checkout is the release tag's commit,
+#     and release.yml moves `v0` there only after these jobs pass.
+#   - `workflow_dispatch` for ad-hoc reruns. The action comes from the
+#     dispatched ref and the binary from `version` ('latest' when empty).
 
 on:
   workflow_call:
@@ -31,7 +32,8 @@ on:
         required: false
         default: ""
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   test-released-action:
@@ -42,7 +44,10 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-26.04, macos-26]
     steps:
-      - uses: dotsecenv/dotsecenv@v0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
         with:
           version: ${{ inputs.version || 'latest' }}
       - run: dotsecenv version
@@ -55,7 +60,10 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-26.04, macos-26]
     steps:
-      - uses: dotsecenv/dotsecenv@v0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
         with:
           version: ${{ inputs.version || 'latest' }}
           build-from-source: true
@@ -69,7 +77,10 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-26.04]
     steps:
-      - uses: dotsecenv/dotsecenv@v0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
         with:
           version: ${{ inputs.version || 'latest' }}
           init-config: ''
@@ -99,7 +110,10 @@ jobs:
           gpg --batch --gen-key /tmp/gpg-key-params
           FINGERPRINT=$(gpg --list-keys --with-colons test4@dotsecenv.com | grep '^fpr' | head -1 | cut -d: -f10)
           echo "fingerprint=$FINGERPRINT" >> "$GITHUB_OUTPUT"
-      - uses: dotsecenv/dotsecenv@v0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
         with:
           version: ${{ inputs.version || 'latest' }}
           init-config: '--login ${{ steps.gpg.outputs.fingerprint }}'
@@ -113,7 +127,10 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-26.04]
     steps:
-      - uses: dotsecenv/dotsecenv@v0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
         with:
           version: ${{ inputs.version || 'latest' }}
           init-config: '--gpg-program /usr/bin/gpg'

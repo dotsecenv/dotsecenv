@@ -90,7 +90,7 @@ jobs:
   # we'd see in `goreleaser` itself.
   #
   # e2e-action-post-release.yml is also NOT in this matrix: it's a
-  # POST-release smoke (released action ref + released binary), so by
+  # POST-release smoke (action at the release commit + released binary), so by
   # definition it can't have a pre-existing run for the tagged SHA —
   # release.yml workflow_call's it inline (the `e2e-action-post-release`
   # job below) after the release is published.
@@ -824,15 +824,63 @@ jobs:
         run: scripts/release/watch-satellite-run.sh
 
   # Post-release smoke. e2e-action-post-release.yml's jobs run
-  # synchronously and surface as checks under this release run. The GH
-  # release is public by this point and goreleaser has moved the v0
-  # major tag, so `dotsecenv/dotsecenv@v0` resolves to the just-
-  # published action and the released binary is reachable for download.
+  # synchronously and surface as checks under this release run. They run
+  # the action from this release's commit (`uses: ./`) against the
+  # released binary, which is public by this point.
   e2e-action-post-release:
     needs: update-checksums
     uses: ./.github/workflows/e2e-action-post-release.yml
     with:
       version: ${{ github.ref_name }}
+
+  # Moves the rolling `v0` tag that `uses: dotsecenv/dotsecenv@v0` resolves
+  # to, once the action tests above pass on this release's commit. The
+  # maintainer pushes only vX.Y.Z. v0 is a lightweight tag on the release
+  # commit, which GitHub signed when it squash-merged the pull request; the
+  # "v0 floating major tag" ruleset requires signatures and forbids deletion.
+  #
+  # The update uses the release App token because moving v0 across commits
+  # that change .github/workflows needs the workflows permission, which
+  # GITHUB_TOKEN cannot hold.
+  move-v0:
+    needs: e2e-action-post-release
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - name: Generate App token (this repository, contents and workflows)
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Move v0 to this release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v0\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::v0 follows v0.Y.Z releases only; refusing to move it for ${GITHUB_REF_NAME}."
+            exit 1
+          fi
+
+          # v0 may still name an annotated tag object; follow it to the commit.
+          read -r type sha < <(gh api "repos/$GH_REPO/git/ref/tags/v0" --jq '"\(.object.type) \(.object.sha)"')
+          if [[ "$type" == "tag" ]]; then
+            sha=$(gh api "repos/$GH_REPO/git/tags/$sha" --jq .object.sha)
+          fi
+
+          status=$(gh api "repos/$GH_REPO/compare/${sha}...${GITHUB_SHA}" --jq .status)
+          if [[ "$status" != "ahead" && "$status" != "identical" ]]; then
+            echo "::error::v0 points at ${sha}, which ${GITHUB_SHA} does not contain (${status}); refusing to move v0 backwards."
+            exit 1
+          fi
+
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v0" -f sha="$GITHUB_SHA" -F force=true --silent
+          echo "Moved \`v0\` from \`${sha:0:7}\` to \`${GITHUB_SHA:0:7}\` (${GITHUB_REF_NAME})." >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
   # Monorepo publish jobs. Each pushes a source directory to its satellite repo
