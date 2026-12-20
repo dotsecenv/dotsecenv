@@ -23,6 +23,7 @@ _Unreleased_
 ### Other
 
 - CI runs `govulncheck` on every Go change (`make vulncheck` locally), so a known vulnerability in the standard library or a dependency fails the build. dotsecenv now builds with Go 1.27.5, which fixes six standard library vulnerabilities that the check reported on 1.27.4 (#596)
+- Renovate refreshes the lock files every week and merges the pnpm refresh on its own once checks pass (#611)
 - Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
 
 ---
