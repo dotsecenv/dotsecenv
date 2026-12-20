@@ -310,8 +310,8 @@ What the script does NOT do — handle manually if needed:
   `release.yml` workflow runs hermetic e2e first, then GoReleaser, then
   notarizes Darwin archives, then re-signs checksums, then triggers downstream
   repos (`packages`, `homebrew-tap`, `plugin`, `website`). After the GitHub
-  Action tests pass on the release commit, its `move-v0` job signs `v0` with
-  the release key and force-pushes it to that commit.
+  Action tests pass on the release commit, its `move-v0` job points the lightweight
+  `v0` tag at that commit.
   For initial release-signing key setup or replacement, use
   [`scripts/generate_release_key.sh`](scripts/generate_release_key.sh); see
   [Release signing key](CLAUDE.md#release-signing-key) for its output and CI secrets.
