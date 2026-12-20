@@ -40,7 +40,17 @@ dotsecenv identity create --algo P384-MLKEM768
 | `P384-MLKEM768` | ECDSA P-384 | ML-KEM-768+X25519 |
 | `ED25519-MLKEM768` | EdDSA Ed25519 | ML-KEM-768+X25519 |
 
-The key has no classical encryption subkey, so nothing can encrypt to it without post-quantum protection. `approved_algorithms` is checked against the signing key's algorithm.
+The key has no classical encryption subkey, so nothing can encrypt to it without post-quantum protection.
+
+`approved_algorithms` has to approve both keys: the signing key's `ECC` P-384 or `EdDSA` Ed25519, and the subkey's `ML-KEM-768+X25519`. The default list approves both. A config file written by an earlier `init config` lists its own algorithms, so add the `ML-KEM` entry to it:
+
+```yaml
+approved_algorithms:
+  # ...your existing entries...
+  - algo: ML-KEM
+    curves: [ML-KEM-768+X25519]
+    min_bits: 768
+```
 
 GnuPG 2.5.25 cannot generate a key in this shape that other OpenPGP software reads, so dotsecenv creates it:
 
@@ -58,7 +68,31 @@ After that, [log in](/reference/#login) and add the identity to your vaults as y
 
 ## Enforce it
 
-One setting controls how strictly dotsecenv insists on post-quantum encryption:
+A post-quantum identity has a classical key for signing and a post-quantum subkey for encryption. Enforcing post-quantum encryption takes two settings, because each one covers a different part:
+
+- `approved_algorithms` lists the algorithms a key may use. dotsecenv checks the signing key and every encryption subkey against it, so the list has to approve a classical signing algorithm and `ML-KEM`.
+- `behavior.post_quantum_encryption` decides whether a value has to be encrypted to the post-quantum subkey.
+
+Neither works alone. `approved_algorithms` cannot drop the classical algorithms, since there is no post-quantum signing algorithm to use instead, and an `ECC` entry that approves P-384 also approves a classical P-384 encryption subkey. `require` refuses a recipient without a post-quantum subkey but says nothing about which algorithms a key may use.
+
+A policy fragment that sets both:
+
+```yaml
+# /etc/dotsecenv/policy.d/50-post-quantum.yaml
+approved_algorithms:
+  - algo: ECC
+    curves: [P-384]
+    min_bits: 384
+  - algo: ML-KEM
+    curves: [ML-KEM-768+X25519]
+    min_bits: 768
+behavior:
+  post_quantum_encryption: require
+```
+
+Fragments union their allow-lists, so another fragment that approves more algorithms widens this one. The user's own `approved_algorithms` is then intersected with the result, so the user's config also needs the `ML-KEM` entry.
+
+### Levels
 
 ```yaml
 behavior:

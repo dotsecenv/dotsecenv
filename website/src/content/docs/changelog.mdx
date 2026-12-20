@@ -15,6 +15,7 @@ _Unreleased_
 
 - **Breaking**: a policy `behavior.*` value is now a floor, and the stricter of the user's value and the policy's applies. A policy `true` still replaces a user's `false` with a warning. A policy `false` no longer turns off a toggle the user set to `true` (#594)
 - Post-quantum encryption (experimental): `behavior.post_quantum_encryption` (`off`, `warn`, `require`) makes dotsecenv encrypt to ML-KEM-768+X25519 subkeys (RFC 9980) and can be set in a policy fragment. `identity create --algo P384-MLKEM768` or `ED25519-MLKEM768` creates a post-quantum identity. Needs GnuPG 2.5.25 or later. See [Post-Quantum Encryption](/concepts/post-quantum/) (#596)
+- **Breaking**: `approved_algorithms` checks every encryption subkey as well as the signing key, since secrets are encrypted to the subkey. `identity add`, `validate` and post-quantum `identity create` refuse a key whose subkey is not approved. An X25519 or X448 subkey counts as the Ed25519 or Ed448 curve, so existing Ed25519 keys keep working. The new `ML-KEM` entry lists post-quantum subkeys and is in the defaults (`ML-KEM-768+X25519`); add it to a config file written by an earlier `init config` before creating a post-quantum identity. See [Enforce it](/concepts/post-quantum/#enforce-it) (#596)
 
 ### Bug Fixes
 

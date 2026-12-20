@@ -78,7 +78,7 @@ These describe what the user is permitted to do. Multiple fragments are unioned 
 
 | Field | What it controls |
 |---|---|
-| `approved_algorithms` | Which key algorithms, curves, and minimum bit-sizes the user may use |
+| `approved_algorithms` | Which key algorithms, curves, and minimum bit-sizes the user may use, for the signing key and every encryption subkey |
 | `approved_vault_paths` | Which paths the user's `vault:` entries (and `-v` flags) may resolve to |
 
 The intersection is the safety net. A user can never gain capability by writing something the policy did not allow. They can only lose capability the policy takes away.
@@ -137,7 +137,7 @@ gpg:                    # scalar
 
 A fragment may **not** set `login:` or `vault:`. Identity and vault paths belong to the user, not the admin. Setting either in a fragment is a hard error at load time (`ExitConfigError`).
 
-Empty allow-lists are also an error. Writing `approved_algorithms: []` would mean "no algorithm is approved", which would lock everyone out, so dotsecenv refuses. Omit the field entirely if you do not want to constrain it. An `ECC` or `EdDSA` entry with no `curves` is refused for the same reason: it allows no curve, in a policy and in user config alike.
+Empty allow-lists are also an error. Writing `approved_algorithms: []` would mean "no algorithm is approved", which would lock everyone out, so dotsecenv refuses. Omit the field entirely if you do not want to constrain it. An `ECC`, `EdDSA` or `ML-KEM` entry with no `curves` is refused for the same reason: it allows no curve, in a policy and in user config alike.
 
 ## When policy goes wrong
 
@@ -152,7 +152,7 @@ Errors map to distinct exit codes so CI can tell them apart:
 | Forbidden key in a fragment (`login`, `vault`) | `2` (Configuration error) |
 | Malformed YAML | `2` (Configuration error) |
 | Empty allow-list (`approved_algorithms: []`) | `1` (General error) |
-| `ECC` or `EdDSA` entry with no `curves` | `1` (General error) |
+| `ECC`, `EdDSA` or `ML-KEM` entry with no `curves` | `1` (General error) |
 
 The two CLI commands below (`policy list` and `policy validate`) are deliberately standalone. They keep working when the policy is broken, which is the moment you actually need to inspect it. They do not load the user config or open vaults.
 

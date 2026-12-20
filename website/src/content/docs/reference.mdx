@@ -69,7 +69,7 @@ dotsecenv init config [flags]
 
 By default, creates a configuration file at the XDG config location (`~/.config/dotsecenv/config`). Use `-c` to specify a custom path.
 
-The default configuration uses FIPS 186-5 compliant algorithm minimums: ECC P-384+, EdDSA Ed25519/Ed448. RSA is not included; see [RSA keys are legacy](/concepts/compliance/#rsa-keys-are-legacy). New keys from `identity create` default to P-384, which NIST approves for both signing and encryption.
+The default configuration uses FIPS 186-5 compliant algorithm minimums: ECC P-384+, EdDSA Ed25519/Ed448, and ML-KEM-768+X25519 for [post-quantum](/concepts/post-quantum/) encryption subkeys. RSA is not included; see [RSA keys are legacy](/concepts/compliance/#rsa-keys-are-legacy). New keys from `identity create` default to P-384, which NIST approves for both signing and encryption.
 
 **Options:**
 
@@ -1230,6 +1230,9 @@ approved_algorithms:
   - algo: EdDSA
     curves: [Ed25519, Ed448]
     min_bits: 255
+  - algo: ML-KEM
+    curves: [ML-KEM-768+X25519]
+    min_bits: 768
   # RSA is legacy and not in the defaults. To accept RSA keys anyway:
   # - algo: RSA
   #   min_bits: 3072
