@@ -157,20 +157,25 @@ func (p Policy) MergedGPGProgram() (program string, origin string, conflicts []s
 // field is a one-line append here, no merge-engine changes.
 type behaviorField struct {
 	name string
-	get  func(config.BehaviorConfig) *bool
-	set  func(*config.BehaviorConfig, *bool)
+	// values lists the field's values, least strict first. A user's value
+	// is kept only when it sits at or after the policy's value.
+	values []bool
+	get    func(config.BehaviorConfig) *bool
+	set    func(*config.BehaviorConfig, *bool)
 }
 
 var behaviorFields = []behaviorField{
 	{
-		name: "behavior.require_explicit_vault_upgrade",
-		get:  func(b config.BehaviorConfig) *bool { return b.RequireExplicitVaultUpgrade },
-		set:  func(b *config.BehaviorConfig, v *bool) { b.RequireExplicitVaultUpgrade = v },
+		name:   "behavior.require_explicit_vault_upgrade",
+		values: []bool{false, true},
+		get:    func(b config.BehaviorConfig) *bool { return b.RequireExplicitVaultUpgrade },
+		set:    func(b *config.BehaviorConfig, v *bool) { b.RequireExplicitVaultUpgrade = v },
 	},
 	{
-		name: "behavior.restrict_to_configured_vaults",
-		get:  func(b config.BehaviorConfig) *bool { return b.RestrictToConfiguredVaults },
-		set:  func(b *config.BehaviorConfig, v *bool) { b.RestrictToConfiguredVaults = v },
+		name:   "behavior.restrict_to_configured_vaults",
+		values: []bool{false, true},
+		get:    func(b config.BehaviorConfig) *bool { return b.RestrictToConfiguredVaults },
+		set:    func(b *config.BehaviorConfig, v *bool) { b.RestrictToConfiguredVaults = v },
 	},
 }
 

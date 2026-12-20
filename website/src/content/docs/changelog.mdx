@@ -11,6 +11,10 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Features
+
+- **Breaking**: a policy `behavior.*` value is now a floor, and the stricter of the user's value and the policy's applies. A policy `true` still replaces a user's `false` with a warning. A policy `false` no longer turns off a toggle the user set to `true` (#594)
+
 ### Bug Fixes
 
 - An `ECC` or `EdDSA` entry with no `curves` in `approved_algorithms` allows no curve, and merging user config with policy no longer reads it as "any curve". Before, a policy could add a curve the user never allowed, and a user could keep a curve that such a policy entry refused. dotsecenv now refuses to load a policy fragment with such an entry (exit code `1`); list the curves to allow (#610)

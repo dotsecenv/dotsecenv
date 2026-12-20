@@ -1037,6 +1037,61 @@ func TestApply_Behavior_PolicyOverridesUserDifferentValue_Warning(t *testing.T) 
 	}
 }
 
+func TestApply_Behavior_UserStricterThanPolicy_UserValueKept(t *testing.T) {
+	cfg := config.Config{Behavior: config.BehaviorConfig{
+		RestrictToConfiguredVaults: new(true),
+	}}
+	p := Policy{Fragments: []Fragment{
+		{Path: "00.yaml", Behavior: config.BehaviorConfig{
+			RestrictToConfiguredVaults:  new(false),
+			RequireExplicitVaultUpgrade: new(false),
+		}},
+	}}
+	out, warnings := Apply(cfg, p)
+	if out.Behavior.RestrictToConfiguredVaults == nil || !*out.Behavior.RestrictToConfiguredVaults {
+		t.Errorf("policy false must not relax the user's true, got %v", out.Behavior.RestrictToConfiguredVaults)
+	}
+	// The user left this one unset, so the policy's false applies.
+	if out.Behavior.RequireExplicitVaultUpgrade == nil || *out.Behavior.RequireExplicitVaultUpgrade {
+		t.Errorf("expected policy false for the unset field, got %v", out.Behavior.RequireExplicitVaultUpgrade)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("a stricter user value should not warn, got: %v", warnings)
+	}
+}
+
+func TestBehaviorFields_DeclareEachValueOnce(t *testing.T) {
+	for _, fld := range behaviorFields {
+		if len(fld.values) != 2 || fld.values[0] == fld.values[1] {
+			t.Errorf("%s must list false and true once each, least strict first, got %v", fld.name, fld.values)
+		}
+	}
+}
+
+// A field whose stricter value is false keeps the user's false over a policy true.
+func TestApply_Behavior_FalseStricter_UserFalseKept(t *testing.T) {
+	saved := behaviorFields
+	t.Cleanup(func() { behaviorFields = saved })
+	reversed := saved[0]
+	reversed.values = []bool{true, false}
+	behaviorFields = []behaviorField{reversed}
+
+	user := config.BehaviorConfig{}
+	reversed.set(&user, new(false))
+	pol := config.BehaviorConfig{}
+	reversed.set(&pol, new(true))
+	cfg := config.Config{Behavior: user}
+	p := Policy{Fragments: []Fragment{{Path: "00.yaml", Behavior: pol}}}
+
+	out, warnings := Apply(cfg, p)
+	if got := reversed.get(out.Behavior); got == nil || *got {
+		t.Errorf("policy true must not relax the user's stricter false, got %v", got)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("a stricter user value should not warn, got: %v", warnings)
+	}
+}
+
 func TestApply_Behavior_NoPolicyConstraint_UserValueRetained(t *testing.T) {
 	cfg := config.Config{Behavior: config.BehaviorConfig{
 		RestrictToConfiguredVaults: new(true),

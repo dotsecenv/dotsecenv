@@ -20,10 +20,17 @@ behavior:
 ```
 
 <Aside type="note">
-  Admins can pin any of these settings system-wide via [security policies](/concepts/security-policies/) at `/etc/dotsecenv/policy.d/` (v0.6.0+). When a user value disagrees with policy, the policy value wins and dotsecenv prints a warning to stderr.
+  Admins can pin any of these settings system-wide via [security policies](/concepts/security-policies/) at `/etc/dotsecenv/policy.d/` (v0.6.0+). Policy sets a floor. Each setting lists its values from least to most strict, and your value stays only when it is at least as strict as the policy's. When the policy's value is stricter, it replaces yours and dotsecenv prints a warning to stderr.
 </Aside>
 
 ## Available Settings
+
+Each setting's values, least strict first:
+
+| Setting | Values |
+|---------|--------|
+| `require_explicit_vault_upgrade` | `false`, `true` |
+| `restrict_to_configured_vaults` | `false`, `true` |
 
 ### `require_explicit_vault_upgrade`
 

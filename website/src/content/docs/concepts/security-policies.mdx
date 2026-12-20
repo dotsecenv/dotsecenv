@@ -27,7 +27,7 @@ When dotsecenv starts, it reads three things in order:
 2. Every `*.yaml` file in `/etc/dotsecenv/policy.d/`, lexically sorted.
 3. Anything passed on the command line (e.g. `-v <vault>`).
 
-Then it merges policy with user config. Allow-list fields (algorithms, vault paths) are intersected, so a value is allowed only if both the user and the policy permit it. Scalar fields (gpg path, behavior toggles) are overridden, so any policy fragment that sets one wins over the user.
+Then it merges policy with user config. Allow-list fields (algorithms, vault paths) are intersected, so a value is allowed only if both the user and the policy permit it. Behavior toggles take the stricter of the two values, so policy can turn a restriction on and cannot turn off one the user set. The gpg path is overridden, so a policy fragment that sets it wins over the user.
 
 When this filters something out, dotsecenv prints a warning to stderr explaining what changed. Nothing is silently dropped. If the warnings are noise in scripts, `-s` suppresses them.
 
@@ -86,9 +86,11 @@ These describe what the user is permitted to do. Multiple fragments are unioned 
 
 The intersection is the safety net. A user can never gain capability by writing something the policy did not allow. They can only lose capability the policy takes away.
 
-### Scalars (last-fragment-to-set wins, overrides user)
+### Scalars (last-fragment-to-set wins)
 
-These describe how dotsecenv behaves at runtime. Multiple fragments are merged in lexical order, and the last fragment to set a field wins. The result then overrides whatever the user wrote.
+These describe how dotsecenv behaves at runtime. Multiple fragments are merged in lexical order, and the last fragment to set a field wins.
+
+The merged `gpg.program` replaces whatever the user wrote. A merged `behavior.*` value is a floor. Each field lists its values from least to most strict (see [Behavior Settings](/concepts/behavior-settings/)), and the user's value stays only when it is at least as strict as the policy's. A stricter policy value replaces the user's with a warning.
 
 | Field | What it controls |
 |---|---|
@@ -107,6 +109,8 @@ If two fragments disagree on a scalar, dotsecenv prints a `policy conflict` warn
 For behavior toggles, "unset" and "set to `false`" are different things. A fragment that omits `restrict_to_configured_vaults` does not constrain it. A fragment that writes `restrict_to_configured_vaults: false` is actively saying "the answer is false", and that wins over an earlier fragment that said `true`.
 
 This matters when you compose fragments. If you want `99-overrides.yaml` to relax a setting back to `false`, write it explicitly. An omission will not undo an earlier `true`.
+
+That `false` relaxes the policy, not the user. A user who set the toggle to `true` in their own config keeps it.
 
 ## Writing fragments
 
