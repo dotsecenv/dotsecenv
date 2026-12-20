@@ -44,22 +44,6 @@ func TestPostQuantumLevel_RejectsUnknownValue(t *testing.T) {
 	}
 }
 
-func TestStricterPostQuantum(t *testing.T) {
-	tests := []struct{ a, b, want PostQuantumLevel }{
-		{"", "", ""},
-		{"", PostQuantumOff, PostQuantumOff},
-		{PostQuantumOff, PostQuantumWarn, PostQuantumWarn},
-		{PostQuantumRequire, PostQuantumWarn, PostQuantumRequire},
-		{PostQuantumWarn, PostQuantumRequire, PostQuantumRequire},
-		{PostQuantumWarn, "", PostQuantumWarn},
-	}
-	for _, tt := range tests {
-		if got := StricterPostQuantum(tt.a, tt.b); got != tt.want {
-			t.Errorf("StricterPostQuantum(%q, %q) = %q, want %q", tt.a, tt.b, got, tt.want)
-		}
-	}
-}
-
 func TestPostQuantumLevel_SaveRoundTrip(t *testing.T) {
 	cfg := Config{Behavior: BehaviorConfig{PostQuantumEncryption: PostQuantumOff}}
 	data, err := yaml.Marshal(cfg)

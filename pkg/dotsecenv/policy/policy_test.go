@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -1061,10 +1062,19 @@ func TestApply_Behavior_UserStricterThanPolicy_UserValueKept(t *testing.T) {
 }
 
 func TestBehaviorFields_DeclareEachValueOnce(t *testing.T) {
+	want := map[string][]string{
+		"behavior.require_explicit_vault_upgrade": {"false", "true"},
+		"behavior.restrict_to_configured_vaults":  {"false", "true"},
+		"behavior.post_quantum_encryption":        {"off", "warn", "require"},
+	}
 	for _, fld := range behaviorFields {
-		if len(fld.values) != 2 || fld.values[0] == fld.values[1] {
-			t.Errorf("%s must list false and true once each, least strict first, got %v", fld.name, fld.values)
+		if !slices.Equal(fld.values, want[fld.name]) {
+			t.Errorf("%s values = %v, want %v (least strict first)", fld.name, fld.values, want[fld.name])
 		}
+		delete(want, fld.name)
+	}
+	if len(want) != 0 {
+		t.Errorf("behaviorFields is missing %v", want)
 	}
 }
 
@@ -1073,18 +1083,18 @@ func TestApply_Behavior_FalseStricter_UserFalseKept(t *testing.T) {
 	saved := behaviorFields
 	t.Cleanup(func() { behaviorFields = saved })
 	reversed := saved[0]
-	reversed.values = []bool{true, false}
+	reversed.values = []string{"true", "false"}
 	behaviorFields = []behaviorField{reversed}
 
 	user := config.BehaviorConfig{}
-	reversed.set(&user, new(false))
+	reversed.set(&user, "false")
 	pol := config.BehaviorConfig{}
-	reversed.set(&pol, new(true))
+	reversed.set(&pol, "true")
 	cfg := config.Config{Behavior: user}
 	p := Policy{Fragments: []Fragment{{Path: "00.yaml", Behavior: pol}}}
 
 	out, warnings := Apply(cfg, p)
-	if got := reversed.get(out.Behavior); got == nil || *got {
+	if got := reversed.get(out.Behavior); got != "false" {
 		t.Errorf("policy true must not relax the user's stricter false, got %v", got)
 	}
 	if len(warnings) != 0 {
@@ -1211,6 +1221,7 @@ func TestApply_PostQuantumEncryption_StricterWins(t *testing.T) {
 		{"user unset takes policy", "", config.PostQuantumWarn, config.PostQuantumWarn, false},
 		{"same value", config.PostQuantumRequire, config.PostQuantumRequire, config.PostQuantumRequire, false},
 		{"policy unset keeps user", config.PostQuantumWarn, "", config.PostQuantumWarn, false},
+		{"both unset", "", "", "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

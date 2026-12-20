@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
@@ -155,32 +156,48 @@ func (p Policy) MergedGPGProgram() (program string, origin string, conflicts []s
 // closure-based accessor pattern keeps MergedBehavior independent of how
 // many sub-fields the BehaviorConfig type has — adding a new behavior
 // field is a one-line append here, no merge-engine changes.
+//
+// Values are handled as strings ("false"/"true" for toggles, the level name
+// for post_quantum_encryption) so toggles and levels share one merge and one
+// floor. The empty string means "not set".
 type behaviorField struct {
 	name string
 	// values lists the field's values, least strict first. A user's value
 	// is kept only when it sits at or after the policy's value.
-	values []bool
-	get    func(config.BehaviorConfig) *bool
-	set    func(*config.BehaviorConfig, *bool)
+	values []string
+	get    func(config.BehaviorConfig) string
+	set    func(*config.BehaviorConfig, string)
+}
+
+// boolField declares a true/false toggle whose stricter value is true.
+func boolField(name string, field func(*config.BehaviorConfig) **bool) behaviorField {
+	return behaviorField{
+		name:   name,
+		values: []string{"false", "true"},
+		get: func(b config.BehaviorConfig) string {
+			if v := *field(&b); v != nil {
+				return strconv.FormatBool(*v)
+			}
+			return ""
+		},
+		set: func(b *config.BehaviorConfig, v string) { *field(b) = new(v == "true") },
+	}
 }
 
 var behaviorFields = []behaviorField{
+	boolField("behavior.require_explicit_vault_upgrade",
+		func(b *config.BehaviorConfig) **bool { return &b.RequireExplicitVaultUpgrade }),
+	boolField("behavior.restrict_to_configured_vaults",
+		func(b *config.BehaviorConfig) **bool { return &b.RestrictToConfiguredVaults }),
 	{
-		name:   "behavior.require_explicit_vault_upgrade",
-		values: []bool{false, true},
-		get:    func(b config.BehaviorConfig) *bool { return b.RequireExplicitVaultUpgrade },
-		set:    func(b *config.BehaviorConfig, v *bool) { b.RequireExplicitVaultUpgrade = v },
-	},
-	{
-		name:   "behavior.restrict_to_configured_vaults",
-		values: []bool{false, true},
-		get:    func(b config.BehaviorConfig) *bool { return b.RestrictToConfiguredVaults },
-		set:    func(b *config.BehaviorConfig, v *bool) { b.RestrictToConfiguredVaults = v },
+		name: "behavior.post_quantum_encryption",
+		values: []string{
+			string(config.PostQuantumOff), string(config.PostQuantumWarn), string(config.PostQuantumRequire),
+		},
+		get: func(b config.BehaviorConfig) string { return string(b.PostQuantumEncryption) },
+		set: func(b *config.BehaviorConfig, v string) { b.PostQuantumEncryption = config.PostQuantumLevel(v) },
 	},
 }
-
-// postQuantumField is the origin and warning name of the post-quantum level.
-const postQuantumField = "behavior.post_quantum_encryption"
 
 // MergedBehavior returns the cross-fragment merged behavior.* fields.
 // Each sub-field independently uses last-fragment-to-set wins; nil = not set.
@@ -194,45 +211,25 @@ func (p Policy) MergedBehavior() (b config.BehaviorConfig, origins map[string]st
 	origins = map[string]string{}
 
 	for _, fld := range behaviorFields {
-		var (
-			currentValue  *bool
-			currentOrigin string
-		)
+		var currentValue, currentOrigin string
 		for _, frag := range p.Fragments {
 			v := fld.get(frag.Behavior)
-			if v == nil {
+			if v == "" {
 				continue
 			}
-			if currentValue != nil && *v != *currentValue {
+			if currentValue != "" && v != currentValue {
 				conflicts = append(conflicts, fmt.Sprintf(
 					"policy conflict on %s: overridden to %v by %s; previous value %v from %s",
-					fld.name, *v, frag.Path, *currentValue, currentOrigin,
+					fld.name, v, frag.Path, currentValue, currentOrigin,
 				))
 			}
 			currentValue = v
 			currentOrigin = frag.Path
 		}
-		if currentValue != nil {
+		if currentValue != "" {
 			fld.set(&b, currentValue)
 			origins[fld.name] = currentOrigin
 		}
-	}
-
-	// behavior.post_quantum_encryption is a level, not a toggle, and merges
-	// the same way: the last fragment to set it wins.
-	for _, frag := range p.Fragments {
-		level := frag.Behavior.PostQuantumEncryption
-		if level == "" {
-			continue
-		}
-		if b.PostQuantumEncryption != "" && level != b.PostQuantumEncryption {
-			conflicts = append(conflicts, fmt.Sprintf(
-				"policy conflict on %s: overridden to %v by %s; previous value %v from %s",
-				postQuantumField, level, frag.Path, b.PostQuantumEncryption, origins[postQuantumField],
-			))
-		}
-		b.PostQuantumEncryption = level
-		origins[postQuantumField] = frag.Path
 	}
 	return b, origins, conflicts
 }

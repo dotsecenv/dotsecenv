@@ -22,14 +22,6 @@ const (
 	PostQuantumRequire PostQuantumLevel = "require"
 )
 
-// postQuantumRank orders the levels from least to most strict.
-var postQuantumRank = map[PostQuantumLevel]int{
-	"":                 0,
-	PostQuantumOff:     1,
-	PostQuantumWarn:    2,
-	PostQuantumRequire: 3,
-}
-
 // UnmarshalYAML accepts off, warn and require, and rejects anything else so a
 // typo cannot silently turn enforcement off.
 func (l *PostQuantumLevel) UnmarshalYAML(node *yaml.Node) error {
@@ -40,15 +32,6 @@ func (l *PostQuantumLevel) UnmarshalYAML(node *yaml.Node) error {
 		return nil
 	}
 	return fmt.Errorf("line %d: behavior.post_quantum_encryption must be off, warn or require, got %q", node.Line, node.Value)
-}
-
-// StricterPostQuantum returns the stricter of two levels. A set level is
-// stricter than an unset one.
-func StricterPostQuantum(a, b PostQuantumLevel) PostQuantumLevel {
-	if postQuantumRank[b] > postQuantumRank[a] {
-		return b
-	}
-	return a
 }
 
 // PostQuantumEncryption returns the effective level, off when not set.
