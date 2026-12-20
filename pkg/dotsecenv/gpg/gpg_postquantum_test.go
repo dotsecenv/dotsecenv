@@ -3,6 +3,7 @@ package gpg
 import (
 	"bytes"
 	"encoding/base64"
+	"slices"
 	"strings"
 	"testing"
 
@@ -170,5 +171,47 @@ func TestWarnIfClassical(t *testing.T) {
 		if len(warnings) != tt.want {
 			t.Errorf("%s: %d warnings, want %d: %v", tt.name, len(warnings), tt.want, warnings)
 		}
+	}
+}
+
+func TestEncryptionSubkeyAlgorithms(t *testing.T) {
+	classical, _ := testKey(t, "classical@example.com", true, false)
+	both, _ := testKey(t, "both@example.com", true, true)
+	signingOnly, _ := testKey(t, "signing@example.com", false, false)
+	p384, err := generatePostQuantumKey(AlgoP384MLKEM768, "Test", "p384@example.com")
+	if err != nil {
+		t.Fatalf("generatePostQuantumKey: %v", err)
+	}
+	withRSA, _ := testKey(t, "rsa@example.com", false, false)
+	entity := withRSA.GetEntity()
+	if err := entity.AddEncryptionSubkey(&packet.Config{Algorithm: packet.PubKeyAlgoRSA, RSABits: 2048}); err != nil {
+		t.Fatalf("AddEncryptionSubkey: %v", err)
+	}
+
+	tests := []struct {
+		name string
+		key  *crypto.Key
+		want []SubkeyAlgorithm
+	}{
+		{"classical", classical, []SubkeyAlgorithm{{"X25519", 256}}},
+		{"both", both, []SubkeyAlgorithm{{"X25519", 256}, {"ML-KEM-768+X25519", 768}}},
+		{"signing only", signingOnly, nil},
+		{"P-384 post-quantum identity", p384, []SubkeyAlgorithm{{"ML-KEM-768+X25519", 768}}},
+		{"RSA subkey", withRSA, []SubkeyAlgorithm{{"RSA", 2048}}},
+	}
+	for _, tt := range tests {
+		got := encryptionSubkeyAlgorithms(tt.key)
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: encryptionSubkeyAlgorithms = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+
+	_, stored := testKey(t, "stored@example.com", true, true)
+	got, err := EncryptionSubkeyAlgorithmsOf(stored)
+	if err != nil || len(got) != 2 || got[1].Algorithm != PostQuantumSubkeyAlgorithm {
+		t.Errorf("EncryptionSubkeyAlgorithmsOf = %v, %v; want X25519 and %s", got, err, PostQuantumSubkeyAlgorithm)
+	}
+	if _, err := EncryptionSubkeyAlgorithmsOf("not base64!"); err == nil {
+		t.Error("EncryptionSubkeyAlgorithmsOf should reject a value that is not base64")
 	}
 }

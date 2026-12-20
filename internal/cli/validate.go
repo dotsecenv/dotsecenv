@@ -9,6 +9,7 @@ import (
 
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/config"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/crypto"
+	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/gpg"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/output"
 	"github.com/dotsecenv/dotsecenv/pkg/dotsecenv/vault"
 )
@@ -200,12 +201,28 @@ func (c *CLI) Validate() *Error {
 					_, _ = fmt.Fprintf(c.output.Stdout(), "      - %s (%s)", identity.UID, name)
 				}
 
-				if c.config.IsAlgorithmAllowed(algo, bits) {
-					_, _ = fmt.Fprintf(c.output.Stdout(), " ✓\n")
-				} else {
+				if !c.config.IsAlgorithmAllowed(algo, bits) {
 					_, _ = fmt.Fprintf(c.output.Stdout(), " ✗ (not allowed by requirements)\n")
 					return NewError(fmt.Sprintf("algorithm not allowed: %s", algo), ExitAlgorithmNotAllowed)
 				}
+				// Secrets are encrypted to the stored key's subkeys, so check those
+				// too. A missing public_key is already reported as a vault error.
+				var subkeys []gpg.SubkeyAlgorithm
+				var subErr error
+				if identity.PublicKey != "" {
+					subkeys, subErr = gpg.EncryptionSubkeyAlgorithmsOf(identity.PublicKey)
+				}
+				if subErr != nil {
+					_, _ = fmt.Fprintf(c.output.Stdout(), " ✗ (cannot read the stored public key)\n")
+					return NewError(fmt.Sprintf("identity %s: %v", identity.Fingerprint, subErr), ExitVaultError)
+				}
+				for _, sub := range subkeys {
+					if !c.config.IsAlgorithmAllowed(sub.Algorithm, sub.Bits) {
+						_, _ = fmt.Fprintf(c.output.Stdout(), " ✗ (encryption subkey %s not allowed by requirements)\n", sub.Algorithm)
+						return NewError(fmt.Sprintf("algorithm not allowed: encryption subkey %s", sub.Algorithm), ExitAlgorithmNotAllowed)
+					}
+				}
+				_, _ = fmt.Fprintf(c.output.Stdout(), " ✓\n")
 			}
 		}
 

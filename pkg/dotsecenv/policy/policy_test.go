@@ -571,7 +571,7 @@ func TestApply_UserHasNoCurves_PolicyDoesNotWiden(t *testing.T) {
 }
 
 func TestLoadFromDir_CurveFamilyWithoutCurves_Rejected(t *testing.T) {
-	for _, algo := range []string{"ECC", "EdDSA"} {
+	for _, algo := range []string{"ECC", "EdDSA", "ML-KEM"} {
 		dir := t.TempDir()
 		writeFragment(t, dir, "00.yaml", "approved_algorithms: [{algo: "+algo+", min_bits: 256}]")
 

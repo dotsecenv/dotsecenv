@@ -29,6 +29,71 @@ func restrictEncryptionSubkeys(key *crypto.Key, postQuantum bool) (*crypto.Key, 
 	return crypto.NewKeyFromEntity(&entity)
 }
 
+// PostQuantumSubkeyAlgorithm is the encryption subkey algorithm of the
+// post-quantum identities dotsecenv creates, as approved_algorithms names it.
+const PostQuantumSubkeyAlgorithm = "ML-KEM-768+X25519"
+
+// SubkeyAlgorithm is the algorithm and size of one encryption subkey, named
+// the way approved_algorithms checks it (e.g. "X25519", "ECC P-384",
+// "ML-KEM-768+X25519").
+type SubkeyAlgorithm struct {
+	Algorithm string
+	Bits      int
+}
+
+// encryptionSubkeyAlgorithms lists the subkeys that can be encrypted to now:
+// valid, not revoked or expired, and flagged for encryption, as go-crypto
+// requires before it picks one.
+func encryptionSubkeyAlgorithms(key *crypto.Key) []SubkeyAlgorithm {
+	var out []SubkeyAlgorithm
+	for _, subkey := range key.GetEntity().Subkeys {
+		pub := subkey.PublicKey
+		if pub == nil || !pub.PubKeyAlgo.CanEncrypt() {
+			continue
+		}
+		sig, err := subkey.Verify(time.Now(), nil)
+		if err != nil || !sig.FlagsValid || !(sig.FlagEncryptCommunications || sig.FlagEncryptStorage) {
+			continue
+		}
+		out = append(out, subkeyAlgorithm(pub))
+	}
+	return out
+}
+
+// subkeyCurves maps go-crypto's curve names to the names and sizes that
+// parseGPGAlgorithm and approved_algorithms use.
+var subkeyCurves = map[packet.Curve]struct {
+	name string
+	bits int
+}{
+	packet.Curve25519:     {"cv25519", 256},
+	packet.Curve448:       {"x448", 448},
+	packet.CurveNistP256:  {"P-256", 256},
+	packet.CurveNistP384:  {"P-384", 384},
+	packet.CurveNistP521:  {"P-521", 521},
+	packet.CurveSecP256k1: {"secp256k1", 256},
+}
+
+func subkeyAlgorithm(pub *packet.PublicKey) SubkeyAlgorithm {
+	switch pub.PubKeyAlgo {
+	case packet.PubKeyAlgoMlkem768X25519:
+		return SubkeyAlgorithm{PostQuantumSubkeyAlgorithm, 768}
+	case packet.PubKeyAlgoMlkem1024X448:
+		return SubkeyAlgorithm{"ML-KEM-1024+X448", 1024}
+	}
+	algoID := int(pub.PubKeyAlgo)
+	if c, err := pub.Curve(); err == nil {
+		known, ok := subkeyCurves[c]
+		if !ok {
+			// An unknown curve keeps its own name, so no ECC entry approves it.
+			return SubkeyAlgorithm{parseGPGAlgorithm(algoID, string(c)), 0}
+		}
+		return SubkeyAlgorithm{parseGPGAlgorithm(algoID, known.name), known.bits}
+	}
+	bits, _ := pub.BitLength()
+	return SubkeyAlgorithm{parseGPGAlgorithm(algoID, ""), int(bits)}
+}
+
 // encryptionKinds reports whether key can be encrypted to with a post-quantum
 // subkey, and whether it can be encrypted to classically.
 func encryptionKinds(key *crypto.Key) (postQuantum, classical bool) {

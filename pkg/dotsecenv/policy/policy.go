@@ -174,14 +174,14 @@ func rejectForbiddenKeys(path string, data []byte) error {
 }
 
 // rejectEmptyAllowLists guards against `approved_algorithms: []`,
-// `approved_vault_paths: []` and an ECC or EdDSA entry with no curves (the
+// `approved_vault_paths: []` and an ECC, EdDSA or ML-KEM entry with no curves (the
 // empty-list authoring bug). Omit the field or set actual entries.
 func rejectEmptyAllowLists(path string, f Fragment) error {
 	if f.ApprovedAlgorithms != nil && len(f.ApprovedAlgorithms) == 0 {
 		return fmt.Errorf("%w: %s sets approved_algorithms: [] (omit the field instead of setting an empty list)", ErrEmptyAllowList, path)
 	}
 	for _, a := range f.ApprovedAlgorithms {
-		if (a.Algo == "ECC" || a.Algo == "EdDSA") && len(a.Curves) == 0 {
+		if config.FamilyHasCurves(a.Algo) && len(a.Curves) == 0 {
 			return fmt.Errorf("%w: %s lists %s in approved_algorithms with no curves, which allows no curve (list the curves to allow)", ErrEmptyAllowList, path, a.Algo)
 		}
 	}

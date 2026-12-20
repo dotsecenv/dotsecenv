@@ -81,6 +81,13 @@ func identityCreateCore(opts IdentityCreateOptions, cfg *config.Config, io *iden
 			opts.Algorithm, cfg.GetAllowedAlgorithmsString(), opts.Algorithm), ExitAlgorithmNotAllowed)
 	}
 
+	// A post-quantum identity encrypts with an ML-KEM subkey, which
+	// approved_algorithms must allow too.
+	if gpg.SupportedAlgorithms[algo].PostQuantum && !cfg.IsAlgorithmAllowed(gpg.PostQuantumSubkeyAlgorithm, 768) {
+		return NewError(fmt.Sprintf("algorithm '%s' is not allowed by your configuration: its encryption subkey is %s\n\n%s\n\nTo use %s, add this entry to your config's approved_algorithms:\n  - algo: ML-KEM\n    curves:\n      - %s\n    min_bits: 768\nSee https://dotsecenv.com/concepts/post-quantum/ for more details.",
+			opts.Algorithm, gpg.PostQuantumSubkeyAlgorithm, cfg.GetAllowedAlgorithmsString(), opts.Algorithm, gpg.PostQuantumSubkeyAlgorithm), ExitAlgorithmNotAllowed)
+	}
+
 	// RSA is allowed here only because the config opted in; say why it is
 	// still discouraged before generating a key the user will keep for years.
 	if isRSAAlgorithm(algoStr) {

@@ -38,7 +38,10 @@ type KeyInfo struct {
 	CanEncrypt    bool
 	// HasPostQuantumSubkey reports a usable ML-KEM encryption subkey (RFC 9980).
 	HasPostQuantumSubkey bool
-	PublicKeyBase64      string
+	// EncryptionSubkeys lists the algorithms of the usable encryption subkeys,
+	// which approved_algorithms checks along with the primary key.
+	EncryptionSubkeys []SubkeyAlgorithm
+	PublicKeyBase64   string
 }
 
 // Client defines the interface for GPG operations.
@@ -625,6 +628,7 @@ func (c *GPGClient) GetPublicKeyInfo(fingerprint string) (*KeyInfo, error) {
 		CanEncrypt:    canEncrypt,
 
 		HasPostQuantumSubkey: hasPostQuantumSubkey,
+		EncryptionSubkeys:    encryptionSubkeyAlgorithms(key),
 		PublicKeyBase64:      base64.StdEncoding.EncodeToString(keyBinary),
 	}, nil
 }
@@ -704,6 +708,20 @@ func GetKeyFingerprint(publicKeyBase64 string) (string, error) {
 	}
 
 	return key.GetFingerprint(), nil
+}
+
+// EncryptionSubkeyAlgorithmsOf lists the usable encryption subkey algorithms
+// of a base64-encoded public key, as a vault stores it.
+func EncryptionSubkeyAlgorithmsOf(publicKeyBase64 string) ([]SubkeyAlgorithm, error) {
+	keyBinary, err := base64.StdEncoding.DecodeString(publicKeyBase64)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode key from base64: %w", err)
+	}
+	key, err := crypto.NewKey(keyBinary)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse key: %w", err)
+	}
+	return encryptionSubkeyAlgorithms(key), nil
 }
 
 // ExportPublicKeyBase64 exports a key as base64-encoded binary.

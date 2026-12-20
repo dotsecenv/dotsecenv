@@ -165,3 +165,18 @@ func TestPrintSuccessOutput_PostQuantumHasNoSecretKeyExport(t *testing.T) {
 		t.Errorf("output should say the key cannot be backed up and show the GitHub export:\n%s", out)
 	}
 }
+
+func TestIdentityCreate_PostQuantumNeedsMLKEMApproved(t *testing.T) {
+	// The primary key's algorithm is approved; the ML-KEM subkey is not.
+	cfg := config.DefaultConfig()
+	cfg.ApprovedAlgorithms = []config.ApprovedAlgorithm{{Algo: "ECC", Curves: []string{"P-384"}, MinBits: 384}}
+	streams := &identityCreateIO{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, stdin: strings.NewReader("")}
+	err := identityCreateCore(IdentityCreateOptions{Algorithm: "P384-MLKEM768", Name: "T", Email: "t@example.test"},
+		&cfg, streams, true)
+	if err == nil || err.ExitCode != ExitAlgorithmNotAllowed {
+		t.Fatalf("want ExitAlgorithmNotAllowed, got %v", err)
+	}
+	if !strings.Contains(err.Message, "ML-KEM-768+X25519") {
+		t.Errorf("error should name the subkey algorithm, got: %s", err.Message)
+	}
+}
