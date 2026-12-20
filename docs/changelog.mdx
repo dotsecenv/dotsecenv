@@ -10,6 +10,16 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Other
+
+- Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
+
+---
+
+## v0.14.0
+
+_December 15, 2026_
+
 ### Features
 
 - `secret get` no longer warns about decrypting without a terminal. It warns at a terminal when your GPG key has no passphrase, and `vault doctor` reports key protection (`gpg_key_protection`) and the gpg-agent passphrase cache (`gpg_agent_cache`) (#558)
@@ -37,6 +47,10 @@ _Unreleased_
 - The release bump runs `scripts/set-docs-version.py`, which sets the version that the Docs7 install and `version` examples in `docs/` write out (#542)
 - `make test-managers` copies the plugin into Oh My Zsh in local mode, as it already did for Oh My Bash, so the test passes from a linked git worktree (#543)
 - The plugin manager tests trust their test directory with a `<sha256> <dir>` entry, the format the plugin has read since #525, and print a failed container's output instead of exiting silently. The shell plugin tests pass when a git hook runs them (#541)
+- The Docs7 copy in `docs/` documents the naming rules for secret keys and namespaces, with valid and invalid examples, in the architecture page and the CLI reference (#571)
+- Go dependency updates: Go 1.27.5, bubbletea 2.4.1 and `golang.org/x/term` 0.49.0 (#580, #551, #553, #581, #604, #582)
+- Website dependency updates: astro 7.5.2 and its ecosystem, starlight-blog 0.31.1, sharp 0.35.6, fontsource 5.3.2, eslint 10.17.0, eslint-plugin-mdx 3.10.2, typescript-eslint 8.76.0, asciinema-player 3.19.0, markdownlint-cli 0.50.1, cross-spawn 7.1.2, and glob 15 for the `glob@<14.0.6` override (#552, #584, #565, #602, #578, #561, #575, #597, #559, #590, #599, #549, #579, #600, #547, #546, #570, #587)
+- Tooling and CI updates: pnpm 12.30.0, uv 0.13.17, `astral-sh/setup-uv` 10.4.2, `actions/setup-node` 7.2.0, `anchore/sbom-action` 0.24.4, `crazy-max/ghaction-import-gpg` 7.1.0, `step-security/harden-runner` 2.24.0 and `releasetools/actions` 0.14.0 (#545, #560, #574, #583, #606, #550, #564, #573, #585, #598, #603, #605, #544, #563, #572, #566, #548, #577, #569, #562, #601)
 
 ---
 
