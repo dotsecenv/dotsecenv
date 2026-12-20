@@ -147,7 +147,7 @@ To re-run an existing run (without re-pushing), use `gh run rerun <id>`
 or the "Re-run all jobs" button in the GitHub UI.
 
 `release.yml` is intentionally NOT dispatchable — releasing is reserved
-for signed semver tags pushed via `rt git::release`. To rerun a release
+for signed semver tags a maintainer pushes. To rerun a release
 that failed mid-pipeline, fix forward with a patch tag.
 
 ## Retracting a bad release
@@ -299,14 +299,10 @@ What the script does NOT do — handle manually if needed:
   and the version in `docs/` with `uv run --script scripts/set-docs-version.py X.Y.Z`,
   validate them with `uv run --script scripts/validate-agent-plugins.py X.Y.Z`, then run the
   CLI reference drift check (`bash .agents/skills/cli-reference-drift/check.sh`; see
-  `.agents/skills/cli-reference-drift/SKILL.md`) and resolve any drift. Use
-  [`releasetools-cli`](https://github.com/releasetools/cli):
-
-  ```bash
-  rt git::release --sign --push vX.Y.Z
-  ```
-
-  This signs the `vX.Y.Z` tag and pushes it. Do not move `v0` by hand. The
+  `.agents/skills/cli-reference-drift/SKILL.md`) and resolve any drift.
+  `/release:release X.Y.Z` from the release agent plugin opens the release
+  pull request and, once it merges, signs the `vX.Y.Z` tag on the merge commit
+  and pushes it. Do not move `v0` by hand. The
   `release.yml` workflow runs hermetic e2e first, then GoReleaser, then
   notarizes Darwin archives, then re-signs checksums, then triggers downstream
   repos (`packages`, `homebrew-tap`, `plugin`, `website`). After the GitHub
