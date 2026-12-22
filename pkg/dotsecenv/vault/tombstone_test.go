@@ -14,7 +14,7 @@ import (
 // forget' use.
 func appendHistory(t *testing.T, path, key string, values ...SecretValue) {
 	t.Helper()
-	m := NewManager(path, false)
+	m := NewManager(path)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock(%s): %v", path, err)
 	}

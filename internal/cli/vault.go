@@ -342,13 +342,6 @@ type DoctorResultJSON struct {
 	Fixes  []DoctorFixJSON   `json:"fixes,omitempty"`
 }
 
-// upgradeCandidate tracks a vault that needs format upgrade
-type upgradeCandidate struct {
-	index          int
-	path           string
-	currentVersion int
-}
-
 // defragCandidate tracks a vault that needs defragmentation
 type defragCandidate struct {
 	index int
@@ -358,7 +351,7 @@ type defragCandidate struct {
 
 // VaultDoctor runs health checks on the vault configuration and environment.
 // In CI environments, interactive prompts are skipped automatically.
-// When fix is true, upgrades and defragmentation are performed non-interactively.
+// When fix is true, defragmentation is performed non-interactively.
 func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex int) *Error {
 	cfg := c.vaultResolver.GetConfig()
 
@@ -371,7 +364,6 @@ func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex
 			errCode = code
 		}
 	}
-	var upgradeCandidates []upgradeCandidate
 	var defragCandidates []defragCandidate
 
 	// Check 1: GPG agent availability
@@ -475,20 +467,6 @@ func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex
 				Status:  "ok",
 				Message: fmt.Sprintf("%s: empty (will use latest format)", entry.Path),
 			})
-		} else if currentVersion < vault.LatestFormatVersion {
-			checks = append(checks, DoctorCheckJSON{
-				Name:    fmt.Sprintf("vault_%d_format", i+1),
-				Status:  "warning",
-				Message: fmt.Sprintf("%s: format v%d (latest: v%d)", entry.Path, currentVersion, vault.LatestFormatVersion),
-			})
-			if overallStatus == "healthy" {
-				overallStatus = "warning"
-			}
-			upgradeCandidates = append(upgradeCandidates, upgradeCandidate{
-				index:          i,
-				path:           entry.Path,
-				currentVersion: currentVersion,
-			})
 		} else {
 			checks = append(checks, DoctorCheckJSON{
 				Name:    fmt.Sprintf("vault_%d_format", i+1),
@@ -570,27 +548,9 @@ func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex
 		})
 	}
 
-	// Auto-fix: perform upgrades and defragmentation non-interactively
+	// Auto-fix: defragment non-interactively
 	var fixes []DoctorFixJSON
 	if fix {
-		for _, candidate := range upgradeCandidates {
-			expandedPath := vault.ExpandPath(candidate.path)
-			if upgradeErr := c.performVaultUpgrade(candidate.index, candidate.path, candidate.currentVersion); upgradeErr != nil {
-				fixes = append(fixes, DoctorFixJSON{
-					Name:    fmt.Sprintf("upgrade_vault_%d", candidate.index+1),
-					Status:  "error",
-					Message: fmt.Sprintf("failed to upgrade %s: %s", expandedPath, upgradeErr.Message),
-				})
-				failed(ExitVaultError)
-			} else {
-				fixes = append(fixes, DoctorFixJSON{
-					Name:    fmt.Sprintf("upgrade_vault_%d", candidate.index+1),
-					Status:  "ok",
-					Message: fmt.Sprintf("upgraded %s from v%d to v%d", expandedPath, candidate.currentVersion, vault.LatestFormatVersion),
-				})
-			}
-		}
-
 		for _, candidate := range defragCandidates {
 			expandedPath := vault.ExpandPath(candidate.path)
 			manager := c.vaultResolver.GetVaultManager(candidate.index)
@@ -613,7 +573,7 @@ func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex
 	}
 
 	// Changes found but not applied; --fix attempts every one.
-	pending := len(upgradeCandidates) + len(defragCandidates)
+	pending := len(defragCandidates)
 	if fix {
 		pending = 0
 	}
@@ -668,25 +628,6 @@ func (c *CLI) VaultDoctor(jsonOutput bool, fix bool, vaultPath string, fromIndex
 	if fix || isCI() {
 		c.printDoctorFixCommand(errCode, pending, vaultPath, fromIndex)
 		return doctorExit(errCode, pending)
-	}
-
-	// Offer to upgrade vaults that need it
-	for _, candidate := range upgradeCandidates {
-		expandedPath := vault.ExpandPath(candidate.path)
-		_, _ = fmt.Fprintf(c.output.Stdout(), "\n")
-		confirmed, confirmErr := PromptConfirm(fmt.Sprintf("Upgrade vault %s from v%d to v%d?", expandedPath, candidate.currentVersion, vault.LatestFormatVersion), c.output.Stderr())
-		if confirmErr != nil {
-			return confirmErr
-		}
-		if !confirmed {
-			continue
-		}
-		pending--
-
-		// Perform the upgrade
-		if upgradeErr := c.performVaultUpgrade(candidate.index, candidate.path, candidate.currentVersion); upgradeErr != nil {
-			return upgradeErr
-		}
 	}
 
 	// Offer to defragment vaults that need it
@@ -747,28 +688,4 @@ func (c *CLI) printDoctorFixCommand(errCode ExitCode, pending int, vaultPath str
 
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
-}
-
-// performVaultUpgrade upgrades a single vault to the latest format version
-func (c *CLI) performVaultUpgrade(index int, vaultPath string, currentVersion int) *Error {
-	expandedPath := vault.ExpandPath(vaultPath)
-
-	// Verify writability before proceeding
-	if writeErr := checkVaultWritable(vaultPath); writeErr != nil {
-		return writeErr
-	}
-
-	// Rewrite through the Manager that holds the vault lock
-	manager := c.vaultResolver.GetVaultManager(index)
-	if manager == nil {
-		return NewError(fmt.Sprintf("failed to open vault for upgrade: %s is not loaded", expandedPath), ExitVaultError)
-	}
-	if err := manager.Rewrite(manager.Get(), vault.LatestFormatVersion); err != nil {
-		return NewError(fmt.Sprintf("failed to upgrade vault: %v", err), ExitVaultError)
-	}
-
-	_, _ = fmt.Fprintf(c.output.Stdout(), "Upgraded %s from v%d to v%d\n",
-		expandedPath, currentVersion, vault.LatestFormatVersion)
-
-	return nil
 }

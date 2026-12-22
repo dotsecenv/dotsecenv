@@ -14,7 +14,7 @@ func TestLargeValueRoundTrips(t *testing.T) {
 	big := strings.Repeat("A", 200*1024)
 	now := time.Now().UTC()
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestLargeValueRoundTrips(t *testing.T) {
 	}
 	_ = m.Unlock()
 
-	m = NewManager(vaultPath, false)
+	m = NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("reopen: %v", err)
 	}

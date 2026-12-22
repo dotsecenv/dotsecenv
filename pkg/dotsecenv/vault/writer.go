@@ -481,7 +481,7 @@ func (w *Writer) RewriteFromVault(v Vault) error {
 }
 
 // RewriteFromVaultWithVersion completely rewrites the vault file from a Vault struct
-// using the specified format version. This is used for upgrades and defragmentation.
+// using the specified format version. This is used for compaction and defragmentation.
 func (w *Writer) RewriteFromVaultWithVersion(v Vault, version int) error {
 	// Start fresh with specified version
 	w.header = NewHeader()

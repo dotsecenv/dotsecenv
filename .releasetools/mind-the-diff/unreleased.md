@@ -2,16 +2,15 @@
 
 ## dotsecenv-policy-behavior-floor-60
 
-A policy fragment's `behavior.require_explicit_vault_upgrade` and `behavior.restrict_to_configured_vaults` now set a
-floor. A user config `true` against a policy `false` stays `true`, with no warning. Before, the policy turned it off
-and printed `warning: policy overrides user behavior.<key>: user value true replaced by false from <path>`. Every other
-pair of values keeps its result.
+A policy fragment's `behavior.restrict_to_configured_vaults` now sets a floor. A user config `true` against a policy
+`false` stays `true`, with no warning. Before, the policy turned it off and printed `warning: policy overrides user
+behavior.restrict_to_configured_vaults: user value true replaced by false from <path>`. Every other pair of values
+keeps its result.
 
-From this release on, `require_explicit_vault_upgrade: true` stops a write from upgrading an outdated vault, and
-`false` or no value lets it. `restrict_to_configured_vaults: true` makes `-v PATH` for a vault outside the config's
-list exit 1 with `restrict_to_configured_vaults: ignoring vaults in configuration and using specified vault arguments
-is not allowed`. With `false` or no value it warns `warning: ignoring vaults in configuration and using specified vault
-arguments` and runs.
+`restrict_to_configured_vaults: true` makes `-v PATH` for a vault outside the config's list exit 1 with
+`restrict_to_configured_vaults: ignoring vaults in configuration and using specified vault arguments is not allowed`.
+With `false` or no value it warns `warning: ignoring vaults in configuration and using specified vault arguments` and
+runs.
 
 ### Where
 
@@ -21,26 +20,27 @@ of the machine reads and an admin usually owns.
 ### Detect
 
 ```shell
-for k in require_explicit_vault_upgrade restrict_to_configured_vaults; do
-  u=$(grep -E "^[[:space:]]+$k:" CONFIG | tail -n 1 | awk '{print $2}')
-  p=$(cat /etc/dotsecenv/policy.d/*.yaml 2>/dev/null | grep -E "^[[:space:]]+$k:" | tail -n 1 | awk '{print $2}')
-  [ "$u" = true ] && [ "$p" = false ] && echo "$k: config true, policy false"
-done
+k=restrict_to_configured_vaults
+u=$(grep -E "^[[:space:]]+$k:" CONFIG | tail -n 1 | awk '{print $2}')
+p=$(cat /etc/dotsecenv/policy.d/*.yaml 2>/dev/null | grep -E "^[[:space:]]+$k:" | tail -n 1 | awk '{print $2}')
+[ "$u" = true ] && [ "$p" = false ] && echo "$k: config true, policy false"
 ```
 
-A hit names a key that the config sets `true` and the last fragment sets `false`. It misses a value written in quotes.
+A hit means that the config sets the key `true` and the last fragment sets it `false`. It misses a value written in
+quotes.
 
 ### Ask first
 
-Per key, keep the stricter `true`, or set `false` in the config to keep the result of release 0.14.0. A key kept at
-`true` stays reported.
+Keep the stricter `true`, or set `false` in the config to keep the result of release 0.14.0. A key kept at `true`
+stays reported.
 
 ### Change
 
-To keep the result of release 0.14.0, with KEY as the reported key:
+To keep the result of release 0.14.0:
 
 ```shell
-sed -E 's/^([[:space:]]+KEY:)[[:space:]]*true/\1 false/' CONFIG > CONFIG.new && cat CONFIG.new > CONFIG && rm CONFIG.new
+sed -E 's/^([[:space:]]+restrict_to_configured_vaults:)[[:space:]]*true/\1 false/' CONFIG > CONFIG.new &&
+  cat CONFIG.new > CONFIG && rm CONFIG.new
 ```
 
 ### Verify
@@ -161,3 +161,92 @@ To widen, add the subkey's curve under its family in CONFIG, and in the policy w
 ### Verify
 
 The check from Detect prints nothing, and `dotsecenv validate` exits 0.
+
+## dotsecenv-vault-format-1-refused-63
+
+Every command refuses a vault in format 1 and exits 3 with `vault format 1 is not read by this release; upgrade it
+with .releasetools/mind-the-diff/0.15.0.md`. No command converts one: a write no longer rewrites it, and `doctor --fix`
+only defragments. Up to release 0.14.0 a format 1 vault was read, a write converted it to format 2, and
+`doctor --fix` converted it on request. Where the config lists a second vault that loads, other commands run without
+the format 1 vault and without a message; `dotsecenv doctor` and `dotsecenv validate` report it and exit 3.
+
+### Where
+
+Every vault file: the paths under `vault:` in the config, paths passed with `-v`, and the defaults
+`.dotsecenv/vault`, `~/.local/share/dotsecenv/vault` and `/var/lib/dotsecenv/vault`. A committed vault and
+`/var/lib/dotsecenv/vault` are read by other people and by CI.
+
+### Detect
+
+```shell
+awk 'NR == 1 && $0 == "# === VAULT HEADER v1 ===" { print FILENAME ": format 1"; exit }
+     NR == 2 { if ($0 ~ /^\{"version":1,/) print FILENAME ": format 1"; exit }' VAULT
+```
+
+`VAULT` is the path of a vault file. A hit is a vault in format 1, with the old marker on line 1 or `"version":1` on
+line 2.
+
+### Ask first
+
+- Every reader of the vault needs release 0.4.0 or later. Release 0.3.3 and older refuse format 2, and no command
+  converts a vault back.
+- The conversion needs release 0.14.0 on the machine for one command. How to get it is the person's choice: the
+  release page, or `scripts/install.sh --version v0.14.0` into a separate directory.
+- A committed vault changes for every teammate and CI job. Convert it once and commit the result.
+
+### Change
+
+Release 0.14.0 is the one release to use. With `DOTSECENV_0_14` as the path of its binary and CONFIG as a config that
+lists the vault:
+
+```shell
+cp VAULT VAULT.format1
+"$DOTSECENV_0_14" -c CONFIG doctor --fix
+```
+
+Release 0.14.0 reads a config written for this release. Delete `VAULT.format1` once Verify passes.
+
+### Verify
+
+The awk from Detect prints nothing, line 1 is `# === VAULT HEADER ===`, line 2 starts with `{"version":2,`, and
+`dotsecenv -c CONFIG validate` with the new release exits 0.
+
+## dotsecenv-config-upgrade-key-removed-64
+
+The key `behavior.require_explicit_vault_upgrade` is removed. A config or a policy fragment that sets it to `true`
+stops every command, exit 2, with `behavior.require_explicit_vault_upgrade was removed and cannot be true; delete the
+line, and see .releasetools/mind-the-diff/0.15.0.md`. A line set to `false` is ignored. `init config` wrote
+`require_explicit_vault_upgrade: false` into every config from release 0.0.9 to 0.14.0, so most configs hold the line.
+`policy list` no longer shows the key.
+
+### Where
+
+CONFIG, the user config, by default `~/.config/dotsecenv/config`, on each machine and in CI images.
+`/etc/dotsecenv/policy.d/*.yaml`, which every user of the machine reads and an admin usually owns.
+
+### Detect
+
+```shell
+grep -nE '^[[:space:]]+require_explicit_vault_upgrade:' CONFIG /etc/dotsecenv/policy.d/*.yaml 2>/dev/null
+```
+
+A hit is a line that sets the key, with its file and line number. A line that ends in `true` is refused. A line that
+ends in `false` does nothing and is safe to delete.
+
+### Ask first
+
+- A policy fragment belongs to the machine's admin, and release 0.14.0 on the same machine still reads the key.
+- A line set to `true` protected a format 1 vault. Convert that vault first, as
+  `dotsecenv-vault-format-1-refused-63` says.
+
+### Change
+
+Delete the line from each file with a hit:
+
+```shell
+sed -E '/^[[:space:]]+require_explicit_vault_upgrade:/d' FILE > FILE.new && cat FILE.new > FILE && rm FILE.new
+```
+
+### Verify
+
+The grep from Detect prints nothing, and `dotsecenv policy validate` exits 0.

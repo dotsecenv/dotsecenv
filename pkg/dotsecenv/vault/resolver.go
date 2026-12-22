@@ -70,7 +70,7 @@ func (vr *VaultResolver) OpenVaults(stderr io.Writer) error {
 			continue
 		}
 
-		manager := NewManager(entry.Path, vr.config.RequireExplicitVaultUpgrade)
+		manager := NewManager(entry.Path)
 
 		// Try to open the vault
 		if err := manager.OpenAndLock(); err != nil {
@@ -110,11 +110,7 @@ func (vr *VaultResolver) OpenVaultsFromPaths(paths []string, stderr io.Writer) e
 		return fmt.Errorf("no vault paths specified")
 	}
 
-	// Update config (preserve RequireExplicitVaultUpgrade setting)
-	requireExplicitUpgrade := vr.config.RequireExplicitVaultUpgrade
-	vr.config = VaultConfig{
-		RequireExplicitVaultUpgrade: requireExplicitUpgrade,
-	}
+	vr.config = VaultConfig{}
 	for _, path := range paths {
 		vr.config.Entries = append(vr.config.Entries, VaultEntry{Path: ExpandPath(path)})
 	}
@@ -135,7 +131,7 @@ func (vr *VaultResolver) OpenVaultsFromPaths(paths []string, stderr io.Writer) e
 			return fmt.Errorf("cannot access vault file: %s: %v", entry.Path, err)
 		}
 
-		manager := NewManager(entry.Path, vr.config.RequireExplicitVaultUpgrade)
+		manager := NewManager(entry.Path)
 		if err := manager.OpenAndLock(); err != nil {
 			// Use errors.Is to detect wrapped permission errors
 			if errors.Is(err, fs.ErrPermission) {

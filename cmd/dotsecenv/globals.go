@@ -73,12 +73,6 @@ func createCLI() (*clilib.CLI, error) {
 	return createCLIWith(clilib.NewCLI)
 }
 
-// createReadCLI is createCLI for commands that only read vaults: loading
-// never upgrades a vault's format.
-func createReadCLI() (*clilib.CLI, error) {
-	return createCLIWith(clilib.NewCLIForReading)
-}
-
 func createCLIWith(newCLI func([]string, string, bool, bool, io.Reader, io.Writer, io.Writer) (*clilib.CLI, error)) (*clilib.CLI, error) {
 	resolvedPaths, err := resolveVaultPaths(globalOpts.ConfigPath, globalOpts.VaultPaths)
 	if err != nil {

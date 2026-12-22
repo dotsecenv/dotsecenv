@@ -21,7 +21,7 @@ func TestConcurrentManagersKeepEveryEntry(t *testing.T) {
 	for i := range writers {
 		wg.Go(func() {
 			time.Sleep(time.Duration(i) * 2 * time.Millisecond)
-			m := NewManager(vaultPath, false)
+			m := NewManager(vaultPath)
 			if err := m.OpenAndLock(); err != nil {
 				t.Errorf("writer %d: OpenAndLock: %v", i, err)
 				return

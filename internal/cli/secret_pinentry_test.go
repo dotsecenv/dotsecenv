@@ -44,7 +44,7 @@ func TestSecretGet_PinentryRequired(t *testing.T) {
 				resolver := NewMockVaultResolver()
 				resolver.VaultPaths = []string{"/vault"}
 				resolver.VaultEntries = []vault.VaultEntry{{Path: "/vault"}}
-				resolver.Managers = map[int]*vault.Manager{0: vault.NewManager("/vault", false)}
+				resolver.Managers = map[int]*vault.Manager{0: vault.NewManager("/vault")}
 				resolver.Secrets[0] = map[string]vault.Secret{
 					"HCLOUD_TOKEN": {
 						Key: "HCLOUD_TOKEN",
@@ -127,7 +127,7 @@ func TestSecretMutations_PinentryRequired(t *testing.T) {
 				if tc.skipFirst && i == 0 {
 					continue
 				}
-				manager := vault.NewManager(filepath.Join(t.TempDir(), "vault"), false)
+				manager := vault.NewManager(filepath.Join(t.TempDir(), "vault"))
 				if err := manager.OpenAndLock(); err != nil {
 					t.Fatal(err)
 				}

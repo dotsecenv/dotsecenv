@@ -56,10 +56,8 @@ func TestInitConfig_HasBehaviorSection(t *testing.T) {
 	// Verify behavior settings are present and defaulted to false
 	cfg := loadConfigForTest(t, configPath)
 
-	if cfg.Behavior.RequireExplicitVaultUpgrade == nil {
-		t.Errorf("expected require_explicit_vault_upgrade to be set")
-	} else if *cfg.Behavior.RequireExplicitVaultUpgrade != false {
-		t.Errorf("expected require_explicit_vault_upgrade=false, got %v", *cfg.Behavior.RequireExplicitVaultUpgrade)
+	if cfg.Behavior.RequireExplicitVaultUpgrade != nil {
+		t.Errorf("init must not write the removed require_explicit_vault_upgrade key")
 	}
 
 	if cfg.Behavior.RestrictToConfiguredVaults == nil {
@@ -89,7 +87,6 @@ func TestInitConfig_BehaviorCommentsExist(t *testing.T) {
 	// Verify comments are present
 	expectedComments := []string{
 		"# Behavior settings control how dotsecenv handles edge cases",
-		"# Stop writes from upgrading the vault format",
 		"# Ignore CLI -v flags",
 		"# 'PATH' resolves gpg from the system PATH at runtime.",
 	}
@@ -255,8 +252,8 @@ func TestInitConfig_AllFlagsCombined(t *testing.T) {
 	}
 
 	// Verify behavior section exists with defaults
-	if cfg.Behavior.RequireExplicitVaultUpgrade == nil || *cfg.Behavior.RequireExplicitVaultUpgrade != false {
-		t.Errorf("expected require_explicit_vault_upgrade=false")
+	if cfg.Behavior.RestrictToConfiguredVaults == nil || *cfg.Behavior.RestrictToConfiguredVaults != false {
+		t.Errorf("expected restrict_to_configured_vaults=false")
 	}
 }
 

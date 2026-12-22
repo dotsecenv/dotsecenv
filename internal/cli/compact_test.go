@@ -35,7 +35,7 @@ func TestVaultCompact_WarnsWhenNewerReleaseWroteVault(t *testing.T) {
 				t.Fatal(err)
 			}
 			vault.BinaryVersion = tt.running
-			manager := vault.NewManager(path, true)
+			manager := vault.NewManager(path)
 			if err := manager.OpenAndLock(); err != nil {
 				t.Fatal(err)
 			}
@@ -76,7 +76,7 @@ func TestVaultCompact_WarnsWhenNewerReleaseWroteVault(t *testing.T) {
 // Compaction writes through the resolver's locked Manager.
 func TestVaultCompact_RewritesThroughManager(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "vault")
-	manager := vault.NewManager(path, false)
+	manager := vault.NewManager(path)
 	if err := manager.OpenAndLock(); err != nil {
 		t.Fatal(err)
 	}

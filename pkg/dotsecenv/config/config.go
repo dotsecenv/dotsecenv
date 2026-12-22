@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,10 +27,6 @@ type GPGConfig struct {
 // BehaviorConfig holds granular behavior settings.
 // The toggles are *bool to distinguish between "not set" (nil) and "explicitly false".
 type BehaviorConfig struct {
-	// RequireExplicitVaultUpgrade when true prevents automatic vault format upgrades.
-	// Users upgrade with `dotsecenv vault doctor`.
-	RequireExplicitVaultUpgrade *bool `yaml:"require_explicit_vault_upgrade,omitempty"`
-
 	// RestrictToConfiguredVaults when true ignores CLI -v flags and uses only config vaults.
 	RestrictToConfiguredVaults *bool `yaml:"restrict_to_configured_vaults,omitempty"`
 
@@ -89,12 +86,28 @@ func (c *Config) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-// ShouldRequireExplicitVaultUpgrade returns true if automatic vault upgrades should be prevented.
-func (c *Config) ShouldRequireExplicitVaultUpgrade() bool {
-	if c.Behavior.RequireExplicitVaultUpgrade != nil {
-		return *c.Behavior.RequireExplicitVaultUpgrade
+// ErrRemovedUpgradeKey refuses behavior.require_explicit_vault_upgrade: true.
+// The key kept a format 1 vault from being converted, and no release reads
+// format 1 any more. A value of false asks for nothing and is ignored.
+var ErrRemovedUpgradeKey = errors.New("behavior.require_explicit_vault_upgrade was removed and cannot be true; " +
+	"delete the line, and see .releasetools/mind-the-diff/0.15.0.md")
+
+// UnmarshalYAML decodes the behavior block of a config or a policy fragment,
+// and refuses the removed key when it is set to true.
+func (b *BehaviorConfig) UnmarshalYAML(node *yaml.Node) error {
+	type alias BehaviorConfig
+	var temp struct {
+		alias   `yaml:",inline"`
+		Removed *bool `yaml:"require_explicit_vault_upgrade"`
 	}
-	return false
+	if err := node.Decode(&temp); err != nil {
+		return err
+	}
+	if temp.Removed != nil && *temp.Removed {
+		return ErrRemovedUpgradeKey
+	}
+	*b = BehaviorConfig(temp.alias)
+	return nil
 }
 
 // ShouldRestrictToConfiguredVaults returns true if CLI -v flags should be ignored.

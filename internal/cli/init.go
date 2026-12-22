@@ -139,8 +139,6 @@ func saveConfigWithComments(path string, cfg config.Config) error {
 	sb.WriteString("# All settings default to false (permissive). Set to true for stricter behavior.\n")
 	sb.WriteString("# See: https://dotsecenv.com/concepts/behavior-settings/\n")
 	sb.WriteString("behavior:\n")
-	sb.WriteString("  # Stop writes from upgrading the vault format; upgrade with 'dotsecenv doctor --fix'\n")
-	sb.WriteString("  require_explicit_vault_upgrade: false\n")
 	sb.WriteString("  # Ignore CLI -v flags; only use vaults from this config file\n")
 	sb.WriteString("  restrict_to_configured_vaults: false\n")
 
@@ -236,7 +234,7 @@ func InitVaultFile(vaultPath string, out *output.Handler) *Error {
 	}
 
 	// Create empty vault structure (requireExplicitUpgrade=false since we're creating new)
-	vm := vault.NewManager(vaultPath, false)
+	vm := vault.NewManager(vaultPath)
 
 	// Create directory if needed
 	if err := os.MkdirAll(filepath.Dir(vaultPath), 0o700); err != nil {

@@ -173,7 +173,7 @@ Options:
 		// Clear VaultPaths so createCLI loads from config
 		globalOpts.VaultPaths = []string{}
 
-		cli, cliErr := createReadCLI()
+		cli, cliErr := createCLI()
 		if cliErr != nil {
 			os.Exit(int(clilib.PrintError(os.Stderr, cliErr)))
 		}

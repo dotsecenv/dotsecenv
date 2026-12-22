@@ -66,15 +66,7 @@ func defaultHasTTY() bool {
 
 // NewCLI creates a new CLI instance
 func NewCLI(vaultPaths []string, configPath string, silent, noPinentry bool, stdin io.Reader, stdout, stderr io.Writer) (*CLI, error) {
-	return newCLI(vaultPaths, configPath, silent, noPinentry, stdin, stdout, stderr, nil)
-}
-
-// NewCLIForReading is NewCLI for commands that only read vaults: loading
-// never upgrades a vault's format, whatever require_explicit_vault_upgrade
-// says. An outdated vault still loads, with a hint naming the upgrade command.
-func NewCLIForReading(vaultPaths []string, configPath string, silent, noPinentry bool, stdin io.Reader, stdout, stderr io.Writer) (*CLI, error) {
-	noUpgrade := true
-	return newCLI(vaultPaths, configPath, silent, noPinentry, stdin, stdout, stderr, &noUpgrade)
+	return newCLI(vaultPaths, configPath, silent, noPinentry, stdin, stdout, stderr)
 }
 
 // NewCLIConfigOnly creates a CLI instance that only loads config and GPG,
@@ -151,8 +143,8 @@ func loadConfigAndPrepareGPG(configPath string, silent, noPinentry bool, stdin i
 	}, nil
 }
 
-// newCLI creates a CLI instance. If requireExplicitUpgradeOverride is non-nil, it overrides the config setting.
-func newCLI(vaultPaths []string, configPath string, silent, noPinentry bool, stdin io.Reader, stdout, stderr io.Writer, requireExplicitUpgradeOverride *bool) (*CLI, error) {
+// newCLI creates a CLI instance.
+func newCLI(vaultPaths []string, configPath string, silent, noPinentry bool, stdin io.Reader, stdout, stderr io.Writer) (*CLI, error) {
 	cli, err := loadConfigAndPrepareGPG(configPath, silent, noPinentry, stdin, stdout, stderr)
 	if err != nil {
 		return nil, err
@@ -224,14 +216,7 @@ func newCLI(vaultPaths []string, configPath string, silent, noPinentry bool, std
 			}
 		}
 
-		// Initialize resolver with config that includes upgrade prevention setting
-		requireExplicit := cfg.ShouldRequireExplicitVaultUpgrade()
-		if requireExplicitUpgradeOverride != nil {
-			requireExplicit = *requireExplicitUpgradeOverride
-		}
-		vaultResolver = vault.NewVaultResolver(vault.VaultConfig{
-			RequireExplicitVaultUpgrade: requireExplicit,
-		})
+		vaultResolver = vault.NewVaultResolver(vault.VaultConfig{})
 		if err := vaultResolver.OpenVaultsFromPaths(vaultPaths, warnWriter); err != nil {
 			return nil, NewError(fmt.Sprintf("failed to open vaults from -v paths: %v", err), ExitVaultError)
 		}
@@ -245,13 +230,6 @@ func newCLI(vaultPaths []string, configPath string, silent, noPinentry bool, std
 		// Check if we have any vaults configured
 		if len(vaultCfg.Entries) == 0 {
 			return nil, NewError("no vaults configured - specify vault paths in config or use -v flag", ExitVaultError)
-		}
-
-		// Set vault upgrade behavior from config (or override if specified)
-		if requireExplicitUpgradeOverride != nil {
-			vaultCfg.RequireExplicitVaultUpgrade = *requireExplicitUpgradeOverride
-		} else {
-			vaultCfg.RequireExplicitVaultUpgrade = cfg.ShouldRequireExplicitVaultUpgrade()
 		}
 
 		vaultResolver = vault.NewVaultResolver(vaultCfg)

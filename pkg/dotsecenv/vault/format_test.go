@@ -58,7 +58,7 @@ func TestHeaderMarshalUnmarshal(t *testing.T) {
 }
 
 func TestUnmarshalHeaderEmpty(t *testing.T) {
-	data := []byte(`{"version":1}`)
+	data := []byte(`{"version":2}`)
 	h, err := UnmarshalHeader(data)
 	if err != nil {
 		t.Fatalf("UnmarshalHeader failed: %v", err)
