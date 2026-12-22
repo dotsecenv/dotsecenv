@@ -60,14 +60,21 @@ make_legacy_copy_install() {
     printf '\n# dotsecenv shell plugin\nsource "%s"\n' "$DATA/dotsecenv.fish" >>"$T_HOME/.config/fish/config.fish"
 }
 
-# Old layout as a git clone of the plugin repo straight into the data directory.
-make_legacy_clone_install() {
-    cp -R "$PLUGIN_DIR/." "$DATA/"
-    local g=("$REAL_GIT" -C "$DATA" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null)
-    "${g[@]}" init -q
-    "${g[@]}" add -- . ':!vault'
-    "${g[@]}" commit -qm init
-    "${g[@]}" remote add origin https://github.com/dotsecenv/plugin.git
+# Every file under HOME with its checksum, to show a run changed nothing.
+snapshot_home() {
+    (cd "$T_HOME" && find . -type f -print0 | sort -z | xargs -0 shasum)
+}
+
+# Runs install.sh, expecting exit 1 with a pointer to the upgrade file and HOME untouched.
+assert_refused() {
+    local before status=0
+    before="$(snapshot_home)"
+    env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u ZDOTDIR \
+        HOME="$T_HOME" PATH="$WORK_DIR/bin:$PATH" \
+        "$BASH" "$PLUGIN_DIR/install.sh" "$@" >"$WORK_DIR/out.log" 2>&1 || status=$?
+    [[ $status -eq 1 ]] || fail "install.sh $* exited $status, want 1"
+    grep -qF ".releasetools/mind-the-diff/0.13.0.md" "$WORK_DIR/out.log" || fail "no upgrade pointer: $(cat "$WORK_DIR/out.log")"
+    [[ "$(snapshot_home)" == "$before" ]] || fail "install.sh $* changed files under HOME"
 }
 
 assert_vault() {
@@ -91,23 +98,14 @@ run_test() {
     fi
 }
 
-test_uninstall_keeps_vault_next_to_legacy_copy_install() {
+test_install_refuses_legacy_install() {
     make_legacy_copy_install
-    run_installer --uninstall
-    assert_vault
-    assert_no_legacy_files
-    ! grep -q dotsecenv "$T_HOME/.zshrc" || fail "old-path rc lines left: $(cat "$T_HOME/.zshrc")"
+    assert_refused
 }
 
-test_uninstall_keeps_vault_next_to_legacy_clone_install() {
-    make_legacy_clone_install
-    echo "mine" >"$DATA/notes.txt"
-    run_installer --uninstall
-    assert_vault
-    assert_no_legacy_files
-    [[ ! -e "$DATA/.git" ]] || fail ".git still present"
-    [[ ! -e "$DATA/conf.d" ]] || fail "conf.d still present"
-    [[ -f "$DATA/notes.txt" ]] || fail "untracked notes.txt removed"
+test_uninstall_refuses_legacy_install() {
+    make_legacy_copy_install
+    assert_refused --uninstall
 }
 
 test_uninstall_keeps_vault_next_to_new_install() {
@@ -127,28 +125,6 @@ test_uninstall_keeps_unknown_files_in_plugin_dir() {
     [[ ! -e "$NEW/dotsecenv.plugin.zsh" ]] || fail "plugin file still present"
 }
 
-test_install_migrates_legacy_install() {
-    make_legacy_copy_install
-    run_installer
-    assert_vault
-    assert_no_legacy_files
-    [[ -f "$NEW/dotsecenv.plugin.bash" && -f "$NEW/dotsecenv.fish" ]] || fail "plugin not installed to $NEW"
-    local rc
-    for rc in "$T_HOME/.bashrc" "$T_HOME/.zshrc" "$T_HOME/.config/fish/config.fish"; do
-        ! grep -q "source \"$DATA/[^p]" "$rc" || fail "$rc still sources the old path"
-        [[ $(grep -c "source \"$NEW/" "$rc") -eq 1 ]] || fail "$rc should source $NEW once: $(cat "$rc")"
-    done
-}
-
-test_install_migrates_legacy_clone_install() {
-    make_legacy_clone_install
-    run_installer --shell=zsh
-    assert_vault
-    assert_no_legacy_files
-    [[ ! -e "$DATA/.git" ]] || fail ".git still present"
-    [[ -f "$NEW/dotsecenv.plugin.zsh" ]] || fail "plugin not installed to $NEW"
-}
-
 test_uninstall_removes_only_installer_rc_lines() {
     local user_lines rc
     # shellcheck disable=SC2016 # literal rc lines
@@ -158,9 +134,8 @@ alias dsv="dotsecenv secret get"
 # dotsecenv shell plugin
 echo "user line under a lookalike marker"'
     printf '%s\n' "$user_lines" >"$T_HOME/.zshrc"
-    make_legacy_copy_install
-    printf '%s\n' "$user_lines" >>"$T_HOME/.zshrc"
     run_installer
+    printf '%s\n' "$user_lines" >>"$T_HOME/.zshrc"
     run_installer --uninstall
     for rc in "$T_HOME/.bashrc" "$T_HOME/.config/fish/config.fish"; do
         ! grep -q . "$rc" || fail "$rc not emptied: $(cat "$rc")"
@@ -170,12 +145,10 @@ echo "user line under a lookalike marker"'
 }
 
 echo "install.sh tests"
-run_test test_uninstall_keeps_vault_next_to_legacy_copy_install
-run_test test_uninstall_keeps_vault_next_to_legacy_clone_install
+run_test test_install_refuses_legacy_install
+run_test test_uninstall_refuses_legacy_install
 run_test test_uninstall_keeps_vault_next_to_new_install
 run_test test_uninstall_keeps_unknown_files_in_plugin_dir
-run_test test_install_migrates_legacy_install
-run_test test_install_migrates_legacy_clone_install
 run_test test_uninstall_removes_only_installer_rc_lines
 
 echo "Passed: $PASSED, Failed: $FAILED"
