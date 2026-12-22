@@ -17,6 +17,9 @@ release:
   # checks: the one that must be green on the release commit
   publish: release.yml
   trigger: tag
+  # The maintainer's machine signs the v* tag that starts release.yml. Any tool
+  # there, ship-it included, may push it once the version bump merges.
+  release_tag_by: user
   # registry: a URL answering 404 for a version nobody has released,
   #           with {version} where the version goes
 
