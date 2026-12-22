@@ -3,11 +3,12 @@ name: Mind the diff guard
 # Fails a pull request that is marked breaking, with a `!` in its title or a
 # `BREAKING CHANGE:` footer in its description, and adds no upgrade entry
 # under .releasetools/mind-the-diff. Also fails a changed upgrade file that
-# breaks the format. `edited` reruns it when the title or description changes.
+# breaks the format. `edited` reruns it when the title or description changes,
+# and `labeled` and `unlabeled` when the `do-not-mind-the-diff` label does.
 on:
   pull_request:
     branches: [main]
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions: {}
 
