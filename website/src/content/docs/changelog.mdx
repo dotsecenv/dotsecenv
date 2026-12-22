@@ -11,14 +11,20 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+---
+
+## v0.15.0
+
+_December 22, 2026_
+
 ### Features
 
 - **Breaking**: a policy `behavior.*` value is now a floor, and the stricter of the user's value and the policy's applies. A policy `true` still replaces a user's `false` with a warning. A policy `false` no longer turns off a toggle the user set to `true` (#594)
 - Post-quantum encryption (experimental): `behavior.post_quantum_encryption` (`off`, `warn`, `require`) makes dotsecenv encrypt to ML-KEM-768+X25519 subkeys (RFC 9980) and can be set in a policy fragment. `identity create --algo P384-MLKEM768` or `ED25519-MLKEM768` creates a post-quantum identity. Needs GnuPG 2.5.25 or later. See [Post-Quantum Encryption](/concepts/post-quantum/) (#596)
 - **Breaking**: `approved_algorithms` checks every encryption subkey as well as the signing key, since secrets are encrypted to the subkey. `identity add`, `validate` and post-quantum `identity create` refuse a key whose subkey is not approved. An X25519 or X448 subkey counts as the Ed25519 or Ed448 curve, so existing Ed25519 keys keep working. The new `ML-KEM` entry lists post-quantum subkeys and is in the defaults (`ML-KEM-768+X25519`); add it to a config file written by an earlier `init config` before creating a post-quantum identity. See [Enforce it](/concepts/post-quantum/#enforce-it) (#596)
-- **Breaking**: dotsecenv no longer reads vault format 1. Every command refuses a format 1 vault and exits 3, and `doctor --fix` no longer converts formats. Convert a format 1 vault first: install 0.14.0 and run `dotsecenv doctor --fix`, then upgrade
-- **Breaking**: `behavior.require_explicit_vault_upgrade` is removed. A config or policy fragment that sets it to `true` is refused; `false` is ignored. Delete the line
-- **Breaking**: `secret put`, the name `secret store` had before release 0.4.6, exits 1 and names `secret store` instead of storing the secret
+- **Breaking**: dotsecenv no longer reads vault format 1. Every command refuses a format 1 vault and exits 3, and `doctor --fix` no longer converts formats. Convert a format 1 vault first: install 0.14.0 and run `dotsecenv doctor --fix`, then upgrade (#625)
+- **Breaking**: `behavior.require_explicit_vault_upgrade` is removed. A config or policy fragment that sets it to `true` is refused; `false` is ignored. Delete the line (#625)
+- **Breaking**: `secret put`, the name `secret store` had before release 0.4.6, exits 1 and names `secret store` instead of storing the secret (#627)
 
 ### Bug Fixes
 
@@ -27,7 +33,7 @@ _Unreleased_
 
 ### Other
 
-- **Breaking**: the shell plugin installer refuses an install from before release 0.13.0 in `~/.local/share/dotsecenv`, for install and `--uninstall`. It prints an error, exits `1` and changes nothing. Upgrade such an install by hand with `.releasetools/mind-the-diff/0.13.0.md`
+- **Breaking**: the shell plugin installer refuses an install from before release 0.13.0 in `~/.local/share/dotsecenv`, for install and `--uninstall`. It prints an error, exits `1` and changes nothing. Upgrade such an install by hand with `.releasetools/mind-the-diff/0.13.0.md` (#626)
 - CI runs `govulncheck` on every Go change (`make vulncheck` locally), so a known vulnerability in the standard library or a dependency fails the build. dotsecenv now builds with Go 1.27.5, which fixes six standard library vulnerabilities that the check reported on 1.27.4 (#596)
 - Renovate refreshes the lock files every week and merges the pnpm refresh on its own once checks pass (#611)
 - Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
@@ -36,8 +42,10 @@ _Unreleased_
 - Each release that broke something has an upgrade file in `.releasetools/mind-the-diff/<version>.md`: 42 entries across 18 releases and unreleased `main`. An entry names the files a break touches, a read-only check that finds them, the change to make and a check that the change is complete. The `mind-the-diff` agent plugin reads the files to check before an upgrade and to repair after one (#619)
 - The upgrade files also hold 12 notices, in 10 releases, for breaks that change only what a command prints, stores or exits with. A notice lists the callers to review and says what to look at in each; it changes nothing (#620)
 - The upgrade files record eight more breaks: a signing-only key refused at `login`, writes refused by the clock check, `secret share` and `secret revoke` with a vault path, failed writes that exit 3, the shell plugin restoring earlier values, an empty value refused by `secret store`, `secret get` with no argument, and trailing whitespace in `.secenv` values (#622)
-- `validate` no longer prints a link for vaults written before release 0.4 when it finds a hash mismatch; the verdict and exit code are unchanged
-- The shell plugin leaves a `trusted_dirs` line that holds only a path, written before release 0.13.0, in place when that directory is trusted again. Such a line matches nothing
+- `validate` no longer prints a link for vaults written before release 0.4 when it finds a hash mismatch; the verdict and exit code are unchanged (#627)
+- The shell plugin leaves a `trusted_dirs` line that holds only a path, written before release 0.13.0, in place when that directory is trusted again. Such a line matches nothing (#627)
+- Every upgrade entry has an id of the shape `dotsecenv-<part>-<break>-<n>`, a reference that names the entry and that nothing depends on. Two entries that told a caller to prefix a command with `NAME="$(dotsecenv secret get NAME)"` also give the form for a command that takes the secret as an argument (#623, #624)
+- Tooling and CI updates: pnpm 12.30.1, uv 0.14.0, Ubuntu 26 runners, `actions/create-github-app-token` 3.5.0, `step-security/harden-runner` 2.24.1 and `actions/upload-pages-artifact` 5.0.1 (#608, #615, #614, #618, #617, #607)
 
 ---
 
