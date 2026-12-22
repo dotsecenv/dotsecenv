@@ -257,7 +257,9 @@ What the script does NOT do — handle manually if needed:
   [mind-the-diff convention](https://github.com/releasetools/conventions/blob/main/conventions/mind-the-diff.md);
   `/release:write` writes it. The entry names the places the break touches, a
   read-only check that finds them, the change to make, and a check that the
-  change is complete. The release renames the file to its version.
+  change is complete. A break that changes only what a command prints or
+  exits with is a notice: the callers to review, and what to look at in each.
+  The release renames the file to its version.
 - **Two copies of the docs:** `website/src/content/docs/` builds dotsecenv.com
   with Starlight, and `docs/` holds the same pages for Docs7. A PR that changes
   a page in one makes the same change to the other, changelog entries
