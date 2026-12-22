@@ -29,6 +29,7 @@ _Unreleased_
 - Plugin CI runs the plugin-manager tests (Oh My Zsh, Zinit, Antidote, Oh My Bash, Fisher, Oh My Fish) on every pull request that changes `plugin/`, so a regression fails its own pull request instead of the release workflow after the tag. The Oh My Bash test calls the `.secenv` loader directly, as the zsh and fish tests do (#609)
 - `dotsecenv/dotsecenv@v0` moves to a new release only after the GitHub Action tests pass on that release's commit. The release workflow moves `v0`, a lightweight tag on the release commit; maintainers push only the `vX.Y.Z` tag (#612)
 - The release workflow checks for an existing release with `gh` instead of installing the `rt` CLI through an unpinned action, and the release docs point at `/release:release` (#613)
+- Each release that broke something has an upgrade file in `.releasetools/mind-the-diff/<version>.md`: 41 entries across 18 releases and unreleased `main`. An entry names the files a break touches, a read-only check that finds them, the change to make and a check that the change is complete. The `mind-the-diff` agent plugin reads the files to check before an upgrade and to repair after one (#619)
 
 ---
 
