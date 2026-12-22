@@ -36,6 +36,7 @@ end-to-end test harness verified by network-namespace + strace in CI.
 | `.claude/skills`    | A symlink to `.agents/skills`, so Claude Code loads the same files Codex reads. |
 | `.claude-plugin/`   | Claude Code plugin manifest (`plugin.json`, `marketplace.json`).               |
 | `.codex-plugin/`    | Codex plugin manifest (`plugin.json`); loads the shared root `skills/` tree.    |
+| `.releasetools/mind-the-diff/` | Upgrade files, one per release that broke something (`<version>.md`, and `unreleased.md` until the next release). Each entry names the files a break touches and what to do to each. The `mind-the-diff` agent plugin reads them. |
 | `scripts/`          | Install/e2e/release helpers plus agent-plugin version and validation scripts.   |
 | `.github/workflows/` | CI + release: `ci.yml` (Go DAG), `ci-agent-plugins.yml`, `ci-plugin.yml`, `ci-website.yml`, `ci-release.yml` (goreleaser snapshot), `e2e-hermetic.yml`, `e2e-install.yml`, `e2e-action-post-release.yml` (reusable, post-release action smoke), `lint-workflows.yml` (actionlint), `release.yml`, `deploy-website.yml`. |
 | `vendor/`           | Vendored Go dependencies (used by `make build` for hermetic builds).           |
@@ -251,6 +252,12 @@ What the script does NOT do — handle manually if needed:
   Features, `fix` -> Bug Fixes, else Other), ending with the PR number. Release
   notes build up per PR; the release PR stamps "Upcoming" to the tag.
   `bash .agents/skills/changelog/assess.sh` reports any merged PRs missing from it.
+- **Upgrade files:** a change marked breaking (`!`) adds an entry to
+  `.releasetools/mind-the-diff/unreleased.md`, in the format of the
+  [mind-the-diff convention](https://github.com/releasetools/conventions/blob/main/conventions/mind-the-diff.md);
+  `/release:write` writes it. The entry names the places the break touches, a
+  read-only check that finds them, the change to make, and a check that the
+  change is complete. The release renames the file to its version.
 - **Two copies of the docs:** `website/src/content/docs/` builds dotsecenv.com
   with Starlight, and `docs/` holds the same pages for Docs7. A PR that changes
   a page in one makes the same change to the other, changelog entries
