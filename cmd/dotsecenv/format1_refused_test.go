@@ -2,6 +2,7 @@ package main_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -108,6 +109,15 @@ func TestFormat1Vault_StopsEveryCommandBesideAHealthyVault(t *testing.T) {
 			}
 		}
 	}
+	// doctor still runs its checks and reports the vault, so --json stays JSON.
+	stdout, _, err := runCmdWithEnv(env, "-c", filepath.Join(dir, "config.yaml"), "doctor", "--json")
+	if got := exitCode(t, err); got != 3 {
+		t.Errorf("doctor --json: exit %d, want 3", got)
+	}
+	if !json.Valid([]byte(stdout)) || !strings.Contains(stdout, upgradeFile) {
+		t.Errorf("doctor --json: want JSON naming %s, got:\n%s", upgradeFile, stdout)
+	}
+
 	if after, _ := os.ReadFile(old); string(after) != string(oldBytes) {
 		t.Error("the format 1 vault changed")
 	}

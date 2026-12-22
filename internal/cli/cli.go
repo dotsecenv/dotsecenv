@@ -64,8 +64,27 @@ func defaultHasTTY() bool {
 	return true
 }
 
-// NewCLI creates a new CLI instance
+// NewCLI creates a CLI instance, and refuses when one of its vaults is in
+// format 1: a command that ran without that vault would answer from another
+// vault, or write to it.
 func NewCLI(vaultPaths []string, configPath string, silent, noPinentry bool, stdin io.Reader, stdout, stderr io.Writer) (*CLI, error) {
+	cli, err := newCLI(vaultPaths, configPath, silent, noPinentry, stdin, stdout, stderr)
+	if err != nil {
+		return nil, err
+	}
+	paths := cli.vaultResolver.GetVaultPaths()
+	for i, path := range paths {
+		if loadErr := cli.vaultResolver.GetLoadError(i); errors.Is(loadErr, vault.ErrFormat1) {
+			_ = cli.Close()
+			return nil, NewError(fmt.Sprintf("vault '%s': %v", path, loadErr), ExitVaultError)
+		}
+	}
+	return cli, nil
+}
+
+// NewCLIReportingVaults creates a CLI instance that keeps a vault it could not
+// load, for doctor and validate, which report each vault's state themselves.
+func NewCLIReportingVaults(vaultPaths []string, configPath string, silent, noPinentry bool, stdin io.Reader, stdout, stderr io.Writer) (*CLI, error) {
 	return newCLI(vaultPaths, configPath, silent, noPinentry, stdin, stdout, stderr)
 }
 
@@ -236,13 +255,6 @@ func newCLI(vaultPaths []string, configPath string, silent, noPinentry bool, std
 		// Suppress startup warnings; commands like 'identity add' or 'validate' will report status
 		if err := vaultResolver.OpenVaults(io.Discard); err != nil {
 			return nil, NewError(fmt.Sprintf("failed to open vaults from config: %v", err), ExitVaultError)
-		}
-		// A format 1 vault stops every command: one that ran without it would
-		// answer from another vault, or write to it.
-		for i, entry := range vaultCfg.Entries {
-			if err := vaultResolver.GetLoadError(i); errors.Is(err, vault.ErrFormat1) {
-				return nil, NewError(fmt.Sprintf("vault '%s': %v", entry.Path, err), ExitVaultError)
-			}
 		}
 	}
 
