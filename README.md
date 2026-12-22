@@ -134,3 +134,5 @@ Apache 2.0. See [LICENSE](./LICENSE).
 - [SOPS](https://github.com/getsops/sops) for the idea of storing encrypted secrets alongside source code
 - [ProtonMail gopenpgp](https://github.com/protonmail/gopenpgp) for PGP cryptography
 - [Cobra](https://github.com/spf13/cobra) for the CLI framework
+
+<!-- guard label trial -->
