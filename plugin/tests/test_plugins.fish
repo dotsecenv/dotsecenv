@@ -1034,7 +1034,7 @@ function test_trust_follows_content
 
     set base "$TEMP_DIR/test_trust_content"
     set proj "$base/proj"
-    set legacy "$base/legacy"
+    set legacy "$base/legacy dir"
     mkdir -p "$proj/src" "$legacy" "$base/other"
     echo 'DB_PASSWORD={dotsecenv}' >"$proj/.secenv"
     echo 'LEGACY=1' >"$legacy/.secenv"

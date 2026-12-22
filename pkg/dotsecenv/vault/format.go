@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -416,95 +415,5 @@ func CreateValueEntry(secretKey string, sv SecretValue) (*Entry, error) {
 		Type:      EntryTypeValue,
 		SecretKey: secretKey,
 		Data:      jsonData,
-	}, nil
-}
-
-// VaultInfo contains lightweight metadata about a vault file.
-// It can be obtained without fully parsing all vault entries.
-type VaultInfo struct {
-	Path          string     // Path to the vault file
-	Version       int        // Vault format version
-	MarkerFormat  MarkerType // Header marker format
-	IdentityCount int        // Number of identities in the vault
-	SecretCount   int        // Number of secrets in the vault
-}
-
-// InspectVault returns lightweight metadata about a vault without fully loading it.
-// This is useful for quick vault inspection or validation.
-func InspectVault(path string) (*VaultInfo, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return &VaultInfo{
-				Path:          path,
-				Version:       LatestFormatVersion,
-				MarkerFormat:  MarkerUnknown,
-				IdentityCount: 0,
-				SecretCount:   0,
-			}, nil
-		}
-		return nil, WrapVaultError(path, fmt.Errorf("failed to open: %w", err))
-	}
-	defer func() { _ = file.Close() }()
-
-	// Check if file is empty
-	info, err := file.Stat()
-	if err != nil {
-		return nil, WrapVaultError(path, fmt.Errorf("failed to stat: %w", err))
-	}
-	if info.Size() == 0 {
-		return &VaultInfo{
-			Path:          path,
-			Version:       LatestFormatVersion,
-			MarkerFormat:  MarkerUnknown,
-			IdentityCount: 0,
-			SecretCount:   0,
-		}, nil
-	}
-
-	scanner := newLineScanner(file)
-	lineNum := 0
-	var markerLine, headerLine string
-
-	for scanner.Scan() && lineNum < 2 {
-		line := scanner.Text()
-		switch lineNum {
-		case 0:
-			markerLine = line
-		case 1:
-			headerLine = line
-		}
-		lineNum++
-	}
-
-	if err := scanner.Err(); err != nil {
-		return nil, WrapVaultError(path, fmt.Errorf("failed to scan: %w", err))
-	}
-
-	if markerLine == "" || headerLine == "" {
-		return nil, WrapVaultError(path, fmt.Errorf("missing valid header"))
-	}
-
-	markerType := DetectMarkerType(markerLine)
-	if markerType != MarkerHeader {
-		return nil, WrapVaultError(path, fmt.Errorf("invalid header marker: %q", markerLine))
-	}
-
-	version, err := detectVersionFromJSON([]byte(headerLine))
-	if err != nil {
-		return nil, WrapVaultError(path, fmt.Errorf("failed to detect version: %w", err))
-	}
-
-	header, err := UnmarshalHeaderVersioned([]byte(headerLine), version)
-	if err != nil {
-		return nil, WrapVaultError(path, fmt.Errorf("failed to parse header: %w", err))
-	}
-
-	return &VaultInfo{
-		Path:          path,
-		Version:       version,
-		MarkerFormat:  markerType,
-		IdentityCount: len(header.Identities),
-		SecretCount:   len(header.Secrets),
 	}, nil
 }

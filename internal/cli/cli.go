@@ -237,6 +237,13 @@ func newCLI(vaultPaths []string, configPath string, silent, noPinentry bool, std
 		if err := vaultResolver.OpenVaults(io.Discard); err != nil {
 			return nil, NewError(fmt.Sprintf("failed to open vaults from config: %v", err), ExitVaultError)
 		}
+		// A format 1 vault stops every command: one that ran without it would
+		// answer from another vault, or write to it.
+		for i, entry := range vaultCfg.Entries {
+			if err := vaultResolver.GetLoadError(i); errors.Is(err, vault.ErrFormat1) {
+				return nil, NewError(fmt.Sprintf("vault '%s': %v", entry.Path, err), ExitVaultError)
+			}
+		}
 	}
 
 	cli.vaultPaths = vaultPaths

@@ -1505,7 +1505,7 @@ test_trust_follows_content() {
     ((TESTS_RUN++)) || true
 
     local base="$TEMP_DIR/test_trust_content_$shell"
-    local proj="$base/proj" legacy="$base/legacy"
+    local proj="$base/proj" legacy="$base/legacy dir"
     mkdir -p "$proj/src" "$legacy" "$base/other"
     echo 'DB_PASSWORD={dotsecenv}' >"$proj/.secenv"
     echo 'LEGACY=1' >"$legacy/.secenv"

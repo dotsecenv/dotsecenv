@@ -3,6 +3,7 @@ package main_test
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -66,30 +67,52 @@ func TestFormat1Vault_Refused(t *testing.T) {
 	}
 }
 
-// Beside a vault that loads, a format 1 vault does not stop startup, so the
-// commands that check vaults must still report the refusal.
-func TestFormat1Vault_ReportedBesideAHealthyVault(t *testing.T) {
+// A format 1 vault listed beside a vault that loads stops every command. A
+// command that ran without it would answer from the other vault, or write to it.
+func TestFormat1Vault_StopsEveryCommandBesideAHealthyVault(t *testing.T) {
 	dir := t.TempDir()
 	old := filepath.Join(dir, "old.vault")
-	if err := os.WriteFile(old, format1Vaults(t)["current marker"], 0600); err != nil {
+	oldBytes := format1Vaults(t)["current marker"]
+	if err := os.WriteFile(old, oldBytes, 0600); err != nil {
 		t.Fatal(err)
 	}
 	good := filepath.Join(dir, "good.vault")
 	if _, stderr, err := runCmd("init", "vault", "-v", good); err != nil {
 		t.Fatalf("init vault: %v\n%s", err, stderr)
 	}
-	configPath := filepath.Join(dir, "config.yaml")
-	writeTestConfig(t, configPath, []string{old, good})
+	goodBytes, err := os.ReadFile(good)
+	if err != nil {
+		t.Fatal(err)
+	}
 	env := doctorEnv(t)
 
-	for _, args := range [][]string{{"doctor"}, {"doctor", "--fix"}, {"validate"}} {
-		stdout, stderr, err := runCmdWithEnv(env, append([]string{"-c", configPath}, args...)...)
-		if got := exitCode(t, err); got != 3 {
-			t.Errorf("%v: exit %d, want 3", args, got)
+	for _, order := range [][]string{{old, good}, {good, old}} {
+		configPath := filepath.Join(dir, "config.yaml")
+		writeTestConfig(t, configPath, order)
+		for _, args := range [][]string{
+			{"doctor"}, {"doctor", "--fix"}, {"validate"}, {"vault", "describe"},
+			{"secret", "get"}, {"secret", "get", "TEST_SECRET"},
+			{"secret", "store", "NEW_SECRET"}, {"secret", "forget", "TEST_SECRET"},
+		} {
+			// A value on stdin takes secret store past its empty-value check.
+			cmd := exec.Command(binaryPath, append([]string{"-c", configPath}, args...)...)
+			cmd.Env = append(filteredEnv(), env...)
+			cmd.Stdin = strings.NewReader("value\n")
+			combined, err := cmd.CombinedOutput()
+			if got := exitCode(t, err); got != 3 {
+				t.Errorf("%v: exit %d, want 3", args, got)
+			}
+			out := string(combined)
+			if !strings.Contains(out, "format 1") || !strings.Contains(out, upgradeFile) || !strings.Contains(out, old) {
+				t.Errorf("%v: want the refusal naming %s and %s, got:\n%s", args, old, upgradeFile, out)
+			}
 		}
-		if out := stdout + stderr; !strings.Contains(out, upgradeFile) {
-			t.Errorf("%v: want the refusal naming %s, got:\n%s", args, upgradeFile, out)
-		}
+	}
+	if after, _ := os.ReadFile(old); string(after) != string(oldBytes) {
+		t.Error("the format 1 vault changed")
+	}
+	if after, _ := os.ReadFile(good); string(after) != string(goodBytes) {
+		t.Error("the other vault changed")
 	}
 }
 

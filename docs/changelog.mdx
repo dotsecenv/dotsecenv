@@ -10,6 +10,10 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Bug Fixes
+
+- A format 1 vault listed in the config stops every command with exit 3 and the upgrade message, also when another listed vault loads. In 0.15.0 most commands ran without that vault and without a message, so `secret get` could return the next vault's value (#PR)
+
 ### Other
 
 - CI fails a pull request that is marked breaking and adds no entry under `.releasetools/mind-the-diff`, and one that leaves an upgrade file malformed (#629)
