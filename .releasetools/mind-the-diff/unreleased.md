@@ -1,6 +1,6 @@
 # Unreleased
 
-## policy-behavior-floor
+## dotsecenv-policy-behavior-floor-60
 
 A policy fragment's `behavior.require_explicit_vault_upgrade` and `behavior.restrict_to_configured_vaults` now set a
 floor. A user config `true` against a policy `false` stays `true`, with no warning. Before, the policy turned it off
@@ -47,7 +47,7 @@ sed -E 's/^([[:space:]]+KEY:)[[:space:]]*true/\1 false/' CONFIG > CONFIG.new && 
 
 The check from Detect prints nothing, and `dotsecenv policy list` shows the value the person chose.
 
-## approved-algorithms-curveless-entry
+## dotsecenv-approved-algorithms-curveless-entry-61
 
 An `approved_algorithms` entry for `ECC`, `EdDSA` or `ML-KEM` with no `curves` allows no curve, also when a policy
 lists the same family. A policy fragment with such an entry is refused with `empty allow-list field: <path> lists
@@ -98,7 +98,7 @@ Add the chosen curves under the entry, for example:
 
 The check from Detect prints nothing, and `dotsecenv policy validate` exits 0.
 
-## approved-algorithms-encryption-subkey
+## dotsecenv-approved-algorithms-encryption-subkey-62
 
 `approved_algorithms` now also checks each encryption subkey that can still be used, where it checked only the
 primary key. `identity add`, and `secret store` or `secret share` that add an identity to a vault, exit 9 with
