@@ -39,6 +39,7 @@ jobs:
           - ci-website.yml
           - lint-workflows.yml
           - dependency-review.yml
+          - mind-the-diff-guard.yml
     steps:
       - name: Wait for ${{ matrix.workflow }} on PR head
         env:

@@ -38,7 +38,7 @@ end-to-end test harness verified by network-namespace + strace in CI.
 | `.codex-plugin/`    | Codex plugin manifest (`plugin.json`); loads the shared root `skills/` tree.    |
 | `.releasetools/mind-the-diff/` | Upgrade files, one per release that broke something (`<version>.md`, and `unreleased.md` until the next release). Each entry names the files a break touches and what to do to each. The `mind-the-diff` agent plugin reads them. |
 | `scripts/`          | Install/e2e/release helpers plus agent-plugin version and validation scripts.   |
-| `.github/workflows/` | CI + release: `ci.yml` (Go DAG), `ci-agent-plugins.yml`, `ci-plugin.yml`, `ci-website.yml`, `ci-release.yml` (goreleaser snapshot), `e2e-hermetic.yml`, `e2e-install.yml`, `e2e-action-post-release.yml` (reusable, post-release action smoke), `lint-workflows.yml` (actionlint), `release.yml`, `deploy-website.yml`. |
+| `.github/workflows/` | CI + release: `ci.yml` (Go DAG), `ci-agent-plugins.yml`, `ci-plugin.yml`, `ci-website.yml`, `ci-release.yml` (goreleaser snapshot), `e2e-hermetic.yml`, `e2e-install.yml`, `e2e-action-post-release.yml` (reusable, post-release action smoke), `lint-workflows.yml` (actionlint), `mind-the-diff-guard.yml` (a breaking pull request adds an upgrade entry), `release.yml`, `deploy-website.yml`. |
 | `vendor/`           | Vendored Go dependencies (used by `make build` for hermetic builds).           |
 | `action.yml`        | Composite GitHub Action for installing dotsecenv in CI.                        |
 | `.goreleaser.yaml`  | Release pipeline (signs, attests, packages deb/rpm/archlinux).                 |
