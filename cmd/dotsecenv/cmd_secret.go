@@ -19,11 +19,21 @@ var secretCmd = &cobra.Command{
 	Long:  `Commands for managing secrets: store, get, share, revoke, forget.`,
 }
 
-// secret store (alias: put)
+// secret put: the old name of secret store, kept hidden so its callers get a pointer instead of "unknown command".
+var secretPutRemovedCmd = &cobra.Command{
+	Use:                "put",
+	Hidden:             true,
+	DisableFlagParsing: true,
+	Run: func(cmd *cobra.Command, args []string) {
+		exitWithError(clilib.NewError("'secret put' was renamed to 'secret store' in release 0.4.6 and is no longer accepted.\n"+
+			"Upgrade its callers with .releasetools/mind-the-diff/0.15.0.md.", clilib.ExitGeneralError))
+	},
+}
+
+// secret store
 var secretPutCmd = &cobra.Command{
-	Use:     "store SECRET",
-	Aliases: []string{"put"},
-	Short:   "Store an encrypted secret",
+	Use:   "store SECRET",
+	Short: "Store an encrypted secret",
 	Long: `Store an encrypted secret value.
 
 Secret key formats:
@@ -427,6 +437,7 @@ func init() {
 	secretForgetCmd.Flags().BoolVar(&secretForgetIgnoreNotFound, "ignore-not-found", false, "Exit successfully if secret is not found or already deleted")
 
 	secretCmd.AddCommand(secretPutCmd)
+	secretCmd.AddCommand(secretPutRemovedCmd)
 	secretCmd.AddCommand(secretGetCmd)
 	secretCmd.AddCommand(secretShareCmd)
 	secretCmd.AddCommand(secretRevokeCmd)

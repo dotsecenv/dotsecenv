@@ -250,3 +250,40 @@ sed -E '/^[[:space:]]+require_explicit_vault_upgrade:/d' FILE > FILE.new && cat 
 ### Verify
 
 The grep from Detect prints nothing, and `dotsecenv policy validate` exits 0.
+
+## dotsecenv-secret-put-renamed-65
+
+`dotsecenv secret put` no longer stores a secret. Before, `put` was another name for `secret store`. Now it reads
+nothing from stdin, changes no vault, prints the following to stderr and exits 1:
+
+```text
+'secret put' was renamed to 'secret store' in release 0.4.6 and is no longer accepted.
+Upgrade its callers with .releasetools/mind-the-diff/0.15.0.md.
+```
+
+`dotsecenv secret store` takes the same arguments and flags.
+
+### Where
+
+Scripts, Makefiles, CI workflow files and shell aliases that call `dotsecenv secret put`.
+
+### Detect
+
+```shell
+grep -rnE 'dotsecenv[^|;&]*secret[[:space:]]+put([[:space:]]|$)' PATHS
+```
+
+A hit is a line that calls `secret put`. It misses a call through a wrapper function or another name for the binary,
+such as `dse secret put`.
+
+### Change
+
+Write `store` where `put` was. For one file:
+
+```shell
+sed -i.bak -E 's/(dotsecenv[^|;&]*secret[[:space:]]+)put([[:space:]]|$)/\1store\2/' FILE && rm FILE.bak
+```
+
+### Verify
+
+The search from Detect prints nothing.

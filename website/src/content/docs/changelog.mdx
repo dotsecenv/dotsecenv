@@ -18,6 +18,7 @@ _Unreleased_
 - **Breaking**: `approved_algorithms` checks every encryption subkey as well as the signing key, since secrets are encrypted to the subkey. `identity add`, `validate` and post-quantum `identity create` refuse a key whose subkey is not approved. An X25519 or X448 subkey counts as the Ed25519 or Ed448 curve, so existing Ed25519 keys keep working. The new `ML-KEM` entry lists post-quantum subkeys and is in the defaults (`ML-KEM-768+X25519`); add it to a config file written by an earlier `init config` before creating a post-quantum identity. See [Enforce it](/concepts/post-quantum/#enforce-it) (#596)
 - **Breaking**: dotsecenv no longer reads vault format 1. Every command refuses a format 1 vault and exits 3, and `doctor --fix` no longer converts formats. Convert a format 1 vault first: install 0.14.0 and run `dotsecenv doctor --fix`, then upgrade
 - **Breaking**: `behavior.require_explicit_vault_upgrade` is removed. A config or policy fragment that sets it to `true` is refused; `false` is ignored. Delete the line
+- **Breaking**: `secret put`, the name `secret store` had before release 0.4.6, exits 1 and names `secret store` instead of storing the secret
 
 ### Bug Fixes
 
@@ -35,6 +36,8 @@ _Unreleased_
 - Each release that broke something has an upgrade file in `.releasetools/mind-the-diff/<version>.md`: 42 entries across 18 releases and unreleased `main`. An entry names the files a break touches, a read-only check that finds them, the change to make and a check that the change is complete. The `mind-the-diff` agent plugin reads the files to check before an upgrade and to repair after one (#619)
 - The upgrade files also hold 12 notices, in 10 releases, for breaks that change only what a command prints, stores or exits with. A notice lists the callers to review and says what to look at in each; it changes nothing (#620)
 - The upgrade files record eight more breaks: a signing-only key refused at `login`, writes refused by the clock check, `secret share` and `secret revoke` with a vault path, failed writes that exit 3, the shell plugin restoring earlier values, an empty value refused by `secret store`, `secret get` with no argument, and trailing whitespace in `.secenv` values (#622)
+- `validate` no longer prints a link for vaults written before release 0.4 when it finds a hash mismatch; the verdict and exit code are unchanged
+- The shell plugin leaves a `trusted_dirs` line that holds only a path, written before release 0.13.0, in place when that directory is trusted again. Such a line matches nothing
 
 ---
 

@@ -45,7 +45,7 @@ func CreateSignedLogin(gpgClient gpg.Client, fingerprint string) (*config.Login,
 // selectSecretKey lists encryption-capable secret keys and prompts the user
 // to select one. Sign-only keys are filtered out: login eventually needs a
 // key that can also encrypt secrets, so catching that mismatch here yields a
-// clearer error than letting the first `secret put` fail later.
+// clearer error than letting the first `secret store` fail later.
 func (c *CLI) selectSecretKey() (string, *Error) {
 	allKeys, err := c.gpgClient.ListSecretKeys()
 	if err != nil {
@@ -128,7 +128,7 @@ func shortFingerprint(fp string) string {
 // reached it: interactive selection filters sign-only keys out, but
 // `dotsecenv login FP` and `init config --login FP` bypass that filter
 // and would otherwise produce a "successful" login that fails at the
-// next `secret put`.
+// next `secret store`.
 func requireEncryptionCapableKey(info *gpg.KeyInfo, fingerprint string) *Error {
 	if info != nil && info.CanEncrypt {
 		return nil
