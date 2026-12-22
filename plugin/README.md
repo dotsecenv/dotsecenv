@@ -21,7 +21,7 @@ Shell plugins for [dotsecenv](https://github.com/dotsecenv/dotsecenv) that autom
 curl -fsSL https://raw.githubusercontent.com/dotsecenv/plugin/main/install.sh | bash
 ```
 
-The installer copies the plugin to `~/.local/share/dotsecenv/plugin` and adds a `source` line to each shell's RC file. Earlier versions installed into `~/.local/share/dotsecenv`; rerunning the installer moves the plugin and updates those `source` lines.
+The installer copies the plugin to `~/.local/share/dotsecenv/plugin` and adds a `source` line to each shell's RC file. Releases before 0.13.0 installed into `~/.local/share/dotsecenv`. The installer refuses such an install and changes nothing; upgrade it by hand with `.releasetools/mind-the-diff/0.13.0.md`.
 
 ### Plugin Managers
 

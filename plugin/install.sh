@@ -215,10 +215,6 @@ install_shell() {
         cp "$TEMP_DIR/$core_file" "$INSTALL_DIR/$core_file"
     fi
 
-    if [[ ${MIGRATING:-0} -eq 1 ]]; then
-        return 0
-    fi
-
     success "Installed $shell plugin files"
 
     # Modify RC file
@@ -240,40 +236,20 @@ install_shell() {
     fi
 }
 
-# True if dir is a git clone of the plugin repository.
-is_plugin_clone() {
-    local url
-    [[ -d "$1/.git" ]] || return 1
-    command -v git &>/dev/null || return 1
-    url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 1
-    [[ "$url" == *dotsecenv/plugin || "$url" == *dotsecenv/plugin.git ]]
-}
-
 # True if the plugin was installed straight into LEGACY_DIR, next to the vault.
 has_legacy_install() {
     local f
     [[ "$INSTALL_DIR" != "$LEGACY_DIR" ]] || return 1
-    is_plugin_clone "$LEGACY_DIR" && return 0
     for f in "${PLUGIN_FILES[@]}"; do
         [[ -f "$LEGACY_DIR/$f" ]] && return 0
     done
     return 1
 }
 
-# Remove only what the plugin shipped from dir: the installer's copies and, for a
-# plugin clone, its tracked files and .git. Anything else, such as a vault, stays.
+# Remove only the installer's copies from dir. Anything else, such as a vault, stays.
 remove_plugin_files() {
     local dir="$1" f
     [[ -d "$dir" ]] || return 0
-    if is_plugin_clone "$dir"; then
-        while IFS= read -r -d '' f; do
-            rm -f "$dir/$f"
-            if [[ "$f" == */* ]]; then
-                (cd "$dir" && rmdir -p "$(dirname "$f")" 2>/dev/null) || true
-            fi
-        done < <(git -C "$dir" ls-files -z)
-        rm -rf "${dir:?}/.git"
-    fi
     for f in "${PLUGIN_FILES[@]}"; do
         rm -f "$dir/$f"
     done
@@ -312,25 +288,12 @@ rewrite_source_lines() {
     rm -f "$tmp"
 }
 
-# Move an install from LEGACY_DIR to INSTALL_DIR and leave the rest of LEGACY_DIR alone.
-migrate_legacy_install() {
-    local shell rc_file
+# Exit before any change if LEGACY_DIR holds an install from before release 0.13.0.
+refuse_legacy_install() {
     has_legacy_install || return 0
-    info "Moving the plugin from $LEGACY_DIR to $INSTALL_DIR..."
-    # Install every shell so each rewritten source line has a file behind it.
-    for shell in bash zsh fish; do
-        MIGRATING=1 install_shell "$shell" >/dev/null
-    done
-    remove_plugin_files "$LEGACY_DIR"
-    if [[ $MODIFY_RC -eq 1 ]]; then
-        for rc_file in "$HOME/.bashrc" "$HOME/.bash_profile" "$(get_rc_file zsh)" "$(get_rc_file fish)"; do
-            rewrite_source_lines "$rc_file" "$LEGACY_DIR" "$INSTALL_DIR"
-        done
-    else
-        warn "Point any source lines for $LEGACY_DIR at $INSTALL_DIR"
-    fi
-    success "Moved the plugin to $INSTALL_DIR"
-    echo ""
+    error "dotsecenv plugin: $LEGACY_DIR holds an install from before release 0.13.0, which this installer does not move."
+    error "Upgrade it with .releasetools/mind-the-diff/0.13.0.md."
+    exit 1
 }
 
 # Uninstall plugins
@@ -347,17 +310,12 @@ uninstall() {
     else
         info "No plugin files found at $INSTALL_DIR"
     fi
-    if has_legacy_install; then
-        remove_plugin_files "$LEGACY_DIR"
-        success "Removed plugin files from $LEGACY_DIR"
-    fi
 
-    # Remove the installer's own source lines, for this and the old install path
+    # Remove the installer's own source lines
     local rc_file
     for rc_file in "$HOME/.bashrc" "$HOME/.bash_profile" "$(get_rc_file zsh)" "$(get_rc_file fish)"; do
         if [[ -f "$rc_file" ]]; then
             rewrite_source_lines "$rc_file" "$INSTALL_DIR" ""
-            rewrite_source_lines "$rc_file" "$LEGACY_DIR" ""
             success "Cleaned $rc_file"
         fi
     done
@@ -372,6 +330,8 @@ main() {
     echo "================================="
     echo ""
 
+    refuse_legacy_install
+
     if [[ $UNINSTALL -eq 1 ]]; then
         uninstall
         exit 0
@@ -383,7 +343,6 @@ main() {
 
     # Clone the repository first
     clone_repo
-    migrate_legacy_install
 
     case "$SHELL_TARGET" in
     all)
