@@ -12,7 +12,6 @@ Behavior settings are configured in your `~/.config/dotsecenv/config.yaml` file 
 
 ```yaml
 behavior:
-  require_explicit_vault_upgrade: false
   restrict_to_configured_vaults: false
   post_quantum_encryption: off
 ```
@@ -27,34 +26,8 @@ Each setting's values, least strict first:
 
 | Setting | Values |
 |---------|--------|
-| `require_explicit_vault_upgrade` | `false`, `true` |
 | `restrict_to_configured_vaults` | `false`, `true` |
 | `post_quantum_encryption` | `off`, `warn`, `require` |
-
-### `require_explicit_vault_upgrade`
-
-Controls whether commands that write to a vault also upgrade its format.
-
-| Value | Behavior |
-|-------|----------|
-| `false` (default) | Commands that write to a vault (`secret store`, `forget`, `share`, `revoke`, `identity add`) upgrade it to the latest format, with a notice |
-| `true` | Those commands warn about the outdated format but leave it; upgrade with `dotsecenv doctor --fix` |
-
-Commands that only read (`secret get`, `vault describe`, `validate`, `doctor` without `--fix`, `init secenv`) never upgrade a vault, whatever this setting says. They warn and keep working.
-
-**Use case:** Set to `true` in shared environments where you want to coordinate vault upgrades across team members.
-
-```yaml
-behavior:
-  require_explicit_vault_upgrade: true
-```
-
-When enabled, you'll see:
-
-```shell
-dotsecenv: warning: vault "/path/to/vault" uses format v1, upgrade to v2 recommended
-dotsecenv: run 'dotsecenv doctor --fix' to upgrade the vault format
-```
 
 ### `restrict_to_configured_vaults`
 
@@ -176,8 +149,6 @@ approved_algorithms:
     min_bits: 255
 vault:
   - ~/projects/myapp/.dotsecenv/vault
-behavior:
-  require_explicit_vault_upgrade: true  # Coordinate upgrades
 gpg:
   program: PATH
 ```

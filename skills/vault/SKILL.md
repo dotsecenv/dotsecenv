@@ -77,7 +77,7 @@ dotsecenv --no-pinentry vault describe --json
 ## Run health checks
 
 `vault doctor` checks the GPG agent, vault format version, and fragmentation. It
-offers to upgrade outdated formats and defragment when asked. `dotsecenv --no-pinentry doctor`
+reports a format 1 vault as failed to load, and offers to defragment when asked. `dotsecenv --no-pinentry doctor`
 is a top-level alias for the same command.
 
 ```bash

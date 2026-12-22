@@ -773,11 +773,11 @@ Performs the following checks:
 
 - **GPG agent availability** - verifies gpg-agent is running
 - **Crypto module** - reports the `GOFIPS140` build setting, the FIPS 140-3 module version, and whether FIPS mode is disabled, enabled, or enforced (`GODEBUG=fips140=only`). This check is informational and never changes the overall status
-- **Vault format version** - checks if vaults need upgrading to the latest format
+- **Vault format version** - reports each vault's format. A format 1 vault fails to load
 - **Legacy RSA identities** - warns when a vault holds RSA identities and lists them by UID and fingerprint. `--fix` can't fix this: each owner creates a P-384 identity (the `identity create` default) and the secrets are shared with it
 - **Vault fragmentation** - checks if vaults would benefit from defragmentation
 
-After displaying health check results, the command offers to fix any issues found (upgrade outdated vaults, defragment fragmented vaults). Use `--fix` to auto-fix without prompting. With `behavior.require_explicit_vault_upgrade` set, run it to upgrade outdated vaults.
+After displaying health check results, the command offers to defragment fragmented vaults. Use `--fix` to defragment without prompting. `doctor` does not change a vault's format.
 
 :::note[CI Environment Detection]
 In CI environments (`CI=true`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`, `CIRCLECI`, etc.), interactive prompts are automatically skipped to avoid blocking pipelines. Use `--json` for machine-readable output in CI.
@@ -788,7 +788,7 @@ In CI environments (`CI=true`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`, `CI
 | Code | Meaning |
 |------|---------|
 | `0` | Nothing needs attention, or every requested fix succeeded. A legacy RSA identity is a warning with nothing to fix, so it also exits `0` |
-| `10` | Doctor found changes it can make (an outdated format, high fragmentation) but did not apply them. It prints the `doctor --fix` command to run, with the same `-c` and `-v` |
+| `10` | Doctor found changes it can make (high fragmentation) but did not apply them. It prints the `doctor --fix` command to run, with the same `-c` and `-v` |
 | `3` | A vault check or fix failed, for example a vault that fails to load |
 | `4` | gpg-agent is not available |
 
@@ -807,7 +807,7 @@ A failed check or fix takes precedence over `10`.
 # Run health checks
 dotsecenv vault doctor
 
-# Auto-fix issues (upgrade vaults, defragment) without prompting
+# Defragment without prompting
 dotsecenv vault doctor --fix
 
 # Output as JSON (useful for CI)
@@ -824,12 +824,10 @@ Health checks:
   [✓] gpg-agent is available
   [✓] crypto: GOFIPS140=v1.26.0 (module v1.26.0, FIPS 140-3 mode enabled)
   [✓] ~/.local/share/dotsecenv/vault: format v2 (latest)
-  [!] .dotsecenv/vault: format v1 (latest: v2)
+  [✓] .dotsecenv/vault: format v2 (latest)
   [✓] ~/.local/share/dotsecenv/vault: 0.0% fragmentation
 
-Status: warning
-
-Upgrade vault .dotsecenv/vault from v1 to v2? [y/N]:
+Status: healthy
 ```
 
 ### vault compact
@@ -1250,7 +1248,6 @@ login:
 
 # Behavior settings (all default to false)
 behavior:
-  require_explicit_vault_upgrade: false
   restrict_to_configured_vaults: false
 
 # GPG executable path
@@ -1264,7 +1261,6 @@ Granular settings that control how dotsecenv handles edge cases. See [Behavior S
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `require_explicit_vault_upgrade` | `false` | Stop commands that write to a vault from also upgrading its format; upgrade with `doctor --fix`. Commands that only read never upgrade |
 | `restrict_to_configured_vaults` | `false` | Ignore CLI `-v` flags; only use vaults from config file |
 
 ### GPG Program Configuration
