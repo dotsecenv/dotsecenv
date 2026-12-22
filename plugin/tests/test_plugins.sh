@@ -1511,8 +1511,8 @@ test_trust_follows_content() {
     echo 'LEGACY=1' >"$legacy/.secenv"
     chmod 644 "$proj/.secenv" "$legacy/.secenv"
 
-    # proj is trusted "always" for its current contents; legacy has an old
-    # path-only entry, which must count as changed
+    # proj is trusted "always" for its current contents; legacy has a
+    # path-only line, which matches nothing and is left alone
     local config_dir="$TEMP_DIR/config_trust_content_$shell"
     trust_dirs "$config_dir" "$proj"
     printf '%s\n' "$legacy" >>"$config_dir/trusted_dirs"
@@ -1520,9 +1520,9 @@ test_trust_follows_content() {
     local mock_path
     mock_path=$(create_mock_dotsecenv)
 
-    # Answers on stdin: [a]lways for the edited proj, [n]o for legacy
+    # Answers on stdin: [a]lways for the edited proj, [a]lways for legacy
     local result
-    result=$(printf 'a\nn\n' | run_plugin "$shell" "$config_dir" "$mock_path" "
+    result=$(printf 'a\na\n' | run_plugin "$shell" "$config_dir" "$mock_path" "
         _dotsecenv_has_tty() { return 0; }
         cd '$proj'
         echo 'API_KEY={dotsecenv}' >> '$proj/.secenv'
@@ -1532,16 +1532,15 @@ test_trust_follows_content() {
         cd '$base/other'
         cd '$proj'
         cd '$legacy'
-        echo \"LEGACY=\${LEGACY:-unset}\"
     ")
 
     local prompts
     prompts=$(printf '%s\n' "$result" | grep -c 'Load secrets?' || true)
     if [[ "$prompts" == "2" && "$result" == *"new keys in $proj/.secenv"* &&
         "$result" == *"  API_KEY={dotsecenv}"* && "$result" == *"API=mock-api-key-12345"* &&
-        "$result" != *"found .secenv in $proj"* && "$result" == *"found .secenv in $legacy"* &&
-        "$result" == *"LEGACY=unset"* ]]; then
-        pass "[$shell] Changed .secenv and path-only entries prompt; unchanged trusted file does not"
+        "$result" != *"found .secenv in $proj"* && "$result" == *"found .secenv in $legacy"* ]] &&
+        grep -qxF "$legacy" "$config_dir/trusted_dirs"; then
+        pass "[$shell] Changed .secenv and path-only lines prompt; unchanged trusted file does not; path-only line stays"
     else
         fail "[$shell] Content-based trust wrong ($prompts prompts), got: $result"
     fi

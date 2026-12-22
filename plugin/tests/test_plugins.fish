@@ -1040,16 +1040,16 @@ function test_trust_follows_content
     echo 'LEGACY=1' >"$legacy/.secenv"
     chmod 644 "$proj/.secenv" "$legacy/.secenv"
 
-    # proj is trusted "always" for its current contents; legacy has an old
-    # path-only entry, which must count as changed
+    # proj is trusted "always" for its current contents; legacy has a
+    # path-only line, which matches nothing and is left alone
     set config_dir "$TEMP_DIR/config_trust_content"
     trust_dirs "$config_dir" "$proj"
     printf '%s\n' "$legacy" >>"$config_dir/trusted_dirs"
 
     set mock_path (create_mock_dotsecenv)
 
-    # Answers on stdin: [a]lways for the edited proj, [n]o for legacy
-    set result (printf 'a\nn\n' | run_plugin "$config_dir" "$mock_path" "
+    # Answers on stdin: [a]lways for the edited proj, [a]lways for legacy
+    set result (printf 'a\na\n' | run_plugin "$config_dir" "$mock_path" "
         function _dotsecenv_has_tty; return 0; end
         cd '$proj'
         echo 'API_KEY={dotsecenv}' >> '$proj/.secenv'
@@ -1059,7 +1059,6 @@ function test_trust_follows_content
         cd '$base/other'
         cd '$proj'
         cd '$legacy'
-        echo LEGACY=(set -q LEGACY; and echo \$LEGACY; or echo unset)
     ")
 
     if string match -q "*new keys in $proj/.secenv*" "$result"
@@ -1067,8 +1066,8 @@ function test_trust_follows_content
         and string match -q "*API=mock-api-key-12345*" "$result"
         and not string match -q "*found .secenv in $proj*" "$result"
         and string match -q "*found .secenv in $legacy*" "$result"
-        and string match -q "*LEGACY=unset*" "$result"
-        pass "[fish] Changed .secenv and path-only entries prompt; unchanged trusted file does not"
+        and grep -qxF "$legacy" "$config_dir/trusted_dirs"
+        pass "[fish] Changed .secenv and path-only lines prompt; unchanged trusted file does not; path-only line stays"
     else
         fail "[fish] Content-based trust wrong, got: $result"
     end

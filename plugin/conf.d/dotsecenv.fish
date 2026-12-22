@@ -116,8 +116,8 @@ function _dotsecenv_file_hash
 end
 
 # Trust entries are "<sha256 of .secenv> <dir>", in the session list and in
-# the trusted_dirs file, so a changed .secenv prompts again. Old path-only
-# entries never match.
+# the trusted_dirs file, so a changed .secenv prompts again. A line without a
+# hash matches nothing and is left alone.
 
 # Check if directory is trusted
 # Returns 0 if trusted, 1 if not trusted, 2 if denied
@@ -153,10 +153,10 @@ function _dotsecenv_forget_trust
     set -g _DOTSECENV_SESSION_TRUSTED_DIRS $keep
 
     test -f "$DOTSECENV_TRUSTED_DIRS_FILE"; or return 0
-    # Stripping the hash leaves the path; an old path-only entry is the path itself
+    # Stripping the hash leaves the path; -f prints nothing for a line without a hash, so it stays
     set -l tmp "$DOTSECENV_TRUSTED_DIRS_FILE.tmp.$fish_pid"
     while read -l entry
-        set -l path (string replace -r '^[^ ]* ' '' -- "$entry")
+        set -l path (string replace -rf '^[^ ]* ' '' -- "$entry")
         test "$path" = "$dir"; or printf '%s\n' "$entry"
     end <"$DOTSECENV_TRUSTED_DIRS_FILE" >"$tmp"
     and mv "$tmp" "$DOTSECENV_TRUSTED_DIRS_FILE"

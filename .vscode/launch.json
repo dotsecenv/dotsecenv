@@ -47,7 +47,7 @@
             "console": "integratedTerminal",
             "args": [
                 "secret",
-                "put",
+                "store",
                 "TEST_SECRET_KEY"
             ]
         },

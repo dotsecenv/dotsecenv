@@ -11,9 +11,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// hashMismatchMigrationURL is the documentation URL for fixing hash mismatch errors after upgrading to v0.4
-const hashMismatchMigrationURL = "https://dotsecenv.com/how-to/#validate-configuration-and-vault"
-
 // ValidationError represents a validation error with context
 type ValidationError struct {
 	Level   string // "GLOBAL", "IDENTITY", "SECRET", "STRUCTURE"
