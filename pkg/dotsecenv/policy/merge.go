@@ -185,8 +185,6 @@ func boolField(name string, field func(*config.BehaviorConfig) **bool) behaviorF
 }
 
 var behaviorFields = []behaviorField{
-	boolField("behavior.require_explicit_vault_upgrade",
-		func(b *config.BehaviorConfig) **bool { return &b.RequireExplicitVaultUpgrade }),
 	boolField("behavior.restrict_to_configured_vaults",
 		func(b *config.BehaviorConfig) **bool { return &b.RestrictToConfiguredVaults }),
 	{

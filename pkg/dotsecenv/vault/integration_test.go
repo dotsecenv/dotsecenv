@@ -15,7 +15,7 @@ func TestManagerBasicWorkflow(t *testing.T) {
 	tmpDir := t.TempDir()
 	vaultPath := filepath.Join(tmpDir, "vault")
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestManagerPersistence(t *testing.T) {
 	vaultPath := filepath.Join(tmpDir, "vault")
 
 	// First manager: add data
-	m1 := NewManager(vaultPath, false)
+	m1 := NewManager(vaultPath)
 	if err := m1.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -106,7 +106,7 @@ func TestManagerPersistence(t *testing.T) {
 	}
 
 	// Second manager: verify data persisted
-	m2 := NewManager(vaultPath, false)
+	m2 := NewManager(vaultPath)
 	if err := m2.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestManagerAddSecretValues(t *testing.T) {
 	tmpDir := t.TempDir()
 	vaultPath := filepath.Join(tmpDir, "vault")
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestManagerGetAccessibleSecretValue(t *testing.T) {
 	tmpDir := t.TempDir()
 	vaultPath := filepath.Join(tmpDir, "vault")
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestManagerListMethods(t *testing.T) {
 	tmpDir := t.TempDir()
 	vaultPath := filepath.Join(tmpDir, "vault")
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -264,7 +264,7 @@ func TestManagerFragmentationStats(t *testing.T) {
 	tmpDir := t.TempDir()
 	vaultPath := filepath.Join(tmpDir, "vault")
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}
@@ -296,7 +296,7 @@ func TestManagerDefragment(t *testing.T) {
 	tmpDir := t.TempDir()
 	vaultPath := filepath.Join(tmpDir, "vault")
 
-	m := NewManager(vaultPath, false)
+	m := NewManager(vaultPath)
 	if err := m.OpenAndLock(); err != nil {
 		t.Fatalf("OpenAndLock failed: %v", err)
 	}

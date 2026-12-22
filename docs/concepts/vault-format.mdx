@@ -58,7 +58,7 @@ Keys are written in sorted order, so the same vault always produces the same hea
 
 ### Release stamp
 
-`dotsecenv_version` names the release, as `X.Y.Z`, that created the vault or last rewrote the whole file: `vault compact`, defragmentation in `vault doctor`, and format upgrades. `secret store`, `secret share`, `secret forget` and other appends leave it unchanged. `vault compact` warns you to upgrade dotsecenv when the stamp names a newer release than the one running.
+`dotsecenv_version` names the release, as `X.Y.Z`, that created the vault or last rewrote the whole file: `vault compact`, and defragmentation in `vault doctor`. `secret store`, `secret share`, `secret forget` and other appends leave it unchanged. `vault compact` warns you to upgrade dotsecenv when the stamp names a newer release than the one running.
 
 A build made between releases, such as `v0.11.0-3-gabc1234` from `make build`, records the release it was built after (`0.11.0`). The field is absent when the vault was last rewritten by a release before 0.11.0 or by a build whose version has no `X.Y.Z` (`unknown`, or a bare commit hash). A release before 0.11.0 also drops the field whenever it appends to the vault. A missing stamp never triggers the warning.
 
@@ -160,10 +160,10 @@ The header indexes point to line numbers where each entry can be found, enabling
 
 ## Future Versioning
 
-The format version lets dotsecenv evolve while maintaining compatibility. Older vaults remain readable, new features can land without breaking existing vaults, and future versions may include automatic upgrades.
+The format version lets dotsecenv evolve while maintaining compatibility. Each release names the formats it reads.
 
 <Note>
-  v1 vaults store identities as an array of `[fingerprint, line]` pairs under a `# === VAULT HEADER v1 ===` marker. Commands that write to a vault upgrade it to v2, unless `behavior.require_explicit_vault_upgrade` is set. Commands that only read never upgrade it; `dotsecenv doctor --fix` always does. Future format changes will be announced in release notes with migration guidance.
+  v1 vaults store identities as an array of `[fingerprint, line]` pairs under a `# === VAULT HEADER v1 ===` marker. dotsecenv does not read them: every command refuses a v1 vault with `vault format 1 is not read by this release; upgrade it with .releasetools/mind-the-diff/0.15.0.md` and exits 3. To convert one, install release 0.14.0, run `dotsecenv doctor --fix`, then install the current release. Future format changes will be announced in release notes with migration guidance.
 </Note>
 
 ## Validation

@@ -860,7 +860,7 @@ func TestMergedBehavior_NoFragmentsSet(t *testing.T) {
 		{Path: "00.yaml"},
 	}}
 	b, origins, conflicts := p.MergedBehavior()
-	if b.RequireExplicitVaultUpgrade != nil || b.RestrictToConfiguredVaults != nil {
+	if b.RestrictToConfiguredVaults != nil || b.PostQuantumEncryption != "" {
 		t.Errorf("expected zero behavior, got %+v", b)
 	}
 	if len(origins) != 0 || len(conflicts) != 0 {
@@ -878,8 +878,8 @@ func TestMergedBehavior_SingleFragment_OneField(t *testing.T) {
 	if b.RestrictToConfiguredVaults == nil || !*b.RestrictToConfiguredVaults {
 		t.Errorf("expected RestrictToConfiguredVaults=true, got %v", b.RestrictToConfiguredVaults)
 	}
-	if b.RequireExplicitVaultUpgrade != nil {
-		t.Errorf("expected RequireExplicitVaultUpgrade=nil, got %v", b.RequireExplicitVaultUpgrade)
+	if b.PostQuantumEncryption != "" {
+		t.Errorf("expected PostQuantumEncryption unset, got %v", b.PostQuantumEncryption)
 	}
 	if origins["behavior.restrict_to_configured_vaults"] != "00.yaml" {
 		t.Errorf("expected origin 00.yaml, got %v", origins)
@@ -892,21 +892,21 @@ func TestMergedBehavior_SingleFragment_OneField(t *testing.T) {
 func TestMergedBehavior_PerFieldIndependence(t *testing.T) {
 	p := Policy{Fragments: []Fragment{
 		{Path: "00.yaml", Behavior: config.BehaviorConfig{
-			RequireExplicitVaultUpgrade: new(true),
+			PostQuantumEncryption: config.PostQuantumWarn,
 		}},
 		{Path: "99.yaml", Behavior: config.BehaviorConfig{
 			RestrictToConfiguredVaults: new(true),
 		}},
 	}}
 	b, origins, conflicts := p.MergedBehavior()
-	if b.RequireExplicitVaultUpgrade == nil || !*b.RequireExplicitVaultUpgrade {
-		t.Errorf("expected RequireExplicitVaultUpgrade=true, got %v", b.RequireExplicitVaultUpgrade)
+	if b.PostQuantumEncryption != config.PostQuantumWarn {
+		t.Errorf("expected PostQuantumEncryption=warn, got %v", b.PostQuantumEncryption)
 	}
 	if b.RestrictToConfiguredVaults == nil || !*b.RestrictToConfiguredVaults {
 		t.Errorf("expected RestrictToConfiguredVaults=true, got %v", b.RestrictToConfiguredVaults)
 	}
-	if origins["behavior.require_explicit_vault_upgrade"] != "00.yaml" {
-		t.Errorf("expected require_explicit origin 00.yaml, got %v", origins)
+	if origins["behavior.post_quantum_encryption"] != "00.yaml" {
+		t.Errorf("expected post_quantum origin 00.yaml, got %v", origins)
 	}
 	if origins["behavior.restrict_to_configured_vaults"] != "99.yaml" {
 		t.Errorf("expected restrict_to origin 99.yaml, got %v", origins)
@@ -1044,17 +1044,17 @@ func TestApply_Behavior_UserStricterThanPolicy_UserValueKept(t *testing.T) {
 	}}
 	p := Policy{Fragments: []Fragment{
 		{Path: "00.yaml", Behavior: config.BehaviorConfig{
-			RestrictToConfiguredVaults:  new(false),
-			RequireExplicitVaultUpgrade: new(false),
+			RestrictToConfiguredVaults: new(false),
+			PostQuantumEncryption:      config.PostQuantumWarn,
 		}},
 	}}
 	out, warnings := Apply(cfg, p)
 	if out.Behavior.RestrictToConfiguredVaults == nil || !*out.Behavior.RestrictToConfiguredVaults {
 		t.Errorf("policy false must not relax the user's true, got %v", out.Behavior.RestrictToConfiguredVaults)
 	}
-	// The user left this one unset, so the policy's false applies.
-	if out.Behavior.RequireExplicitVaultUpgrade == nil || *out.Behavior.RequireExplicitVaultUpgrade {
-		t.Errorf("expected policy false for the unset field, got %v", out.Behavior.RequireExplicitVaultUpgrade)
+	// The user left this one unset, so the policy's value applies.
+	if out.Behavior.PostQuantumEncryption != config.PostQuantumWarn {
+		t.Errorf("expected the policy's value for the unset field, got %v", out.Behavior.PostQuantumEncryption)
 	}
 	if len(warnings) != 0 {
 		t.Errorf("a stricter user value should not warn, got: %v", warnings)
@@ -1063,9 +1063,8 @@ func TestApply_Behavior_UserStricterThanPolicy_UserValueKept(t *testing.T) {
 
 func TestBehaviorFields_DeclareEachValueOnce(t *testing.T) {
 	want := map[string][]string{
-		"behavior.require_explicit_vault_upgrade": {"false", "true"},
-		"behavior.restrict_to_configured_vaults":  {"false", "true"},
-		"behavior.post_quantum_encryption":        {"off", "warn", "require"},
+		"behavior.restrict_to_configured_vaults": {"false", "true"},
+		"behavior.post_quantum_encryption":       {"off", "warn", "require"},
 	}
 	for _, fld := range behaviorFields {
 		if !slices.Equal(fld.values, want[fld.name]) {

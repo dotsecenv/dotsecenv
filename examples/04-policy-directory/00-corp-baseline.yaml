@@ -66,6 +66,3 @@ behavior:
   # Combined with `approved_vault_paths` above this gives admins a tight
   # leash on where vaults can live.
   restrict_to_configured_vaults: true
-  # Require a one-time `dotsecenv vault doctor` to upgrade vault format
-  # rather than upgrading silently on first read.
-  require_explicit_vault_upgrade: true

@@ -2,6 +2,7 @@ package vault
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -23,8 +24,25 @@ const (
 	// LatestFormatVersion is the current vault format version used for new vaults
 	LatestFormatVersion = 2
 	// MinSupportedVersion is the minimum vault format version that can be read
-	MinSupportedVersion = 1
+	MinSupportedVersion = 2
 )
+
+// ErrFormat1 refuses a format 1 vault. Release 0.14.0 is the last that reads
+// and converts one; the upgrade file says how.
+var ErrFormat1 = errors.New("vault format 1 is not read by this release; upgrade it with .releasetools/mind-the-diff/0.15.0.md")
+
+// format1MarkerPrefix starts the header marker that release 0.3.3 wrote,
+// "# === VAULT HEADER v1 ===".
+const format1MarkerPrefix = "# === VAULT HEADER v"
+
+// refuseFormat1 returns ErrFormat1 for either shape of a format 1 vault:
+// the 0.3.3 header marker, or a header that declares version 1.
+func refuseFormat1(markerLine string, version int) error {
+	if strings.HasPrefix(markerLine, format1MarkerPrefix) || version == 1 {
+		return ErrFormat1
+	}
+	return nil
+}
 
 // Entry types for JSONL records
 const (
@@ -39,7 +57,7 @@ const (
 type Header struct {
 	Version int `json:"version"`
 	// DotsecenvVersion is the dotsecenv release that created the vault or last
-	// rewrote it (compact, defragment, upgrade). Appends keep it unchanged.
+	// rewrote it (compact, defragment). Appends keep it unchanged.
 	// Empty means a release before 0.11.0, or a build that is not a release.
 	DotsecenvVersion string                 `json:"dotsecenv_version,omitempty"`
 	Identities       map[string]int         `json:"identities"` // fingerprint -> line number
@@ -148,8 +166,6 @@ func UnmarshalEntry(data []byte) (*Entry, error) {
 // MarshalHeaderVersioned creates the JSON representation of the header in the specified version format.
 func MarshalHeaderVersioned(h *Header, version int) ([]byte, error) {
 	switch version {
-	case 1:
-		return MarshalHeaderV1(h)
 	case 2:
 		return MarshalHeaderV2(h)
 	default:
@@ -158,7 +174,6 @@ func MarshalHeaderVersioned(h *Header, version int) ([]byte, error) {
 }
 
 // MarshalHeader creates the JSON representation of the header using the latest format.
-// This is kept for backward compatibility with existing code.
 func MarshalHeader(h *Header) ([]byte, error) {
 	return MarshalHeaderVersioned(h, LatestFormatVersion)
 }
@@ -177,42 +192,27 @@ type MarkerType int
 const (
 	// MarkerUnknown indicates the line is not a recognized marker
 	MarkerUnknown MarkerType = iota
-	// MarkerHeader indicates a current-format header marker
+	// MarkerHeader indicates a header marker
 	MarkerHeader
-	// MarkerHeaderLegacy indicates an old versioned header marker (e.g., "# === VAULT HEADER v1 ===")
-	MarkerHeaderLegacy
 	// MarkerData indicates a data section marker
 	MarkerData
 )
 
 // DetectMarkerType identifies what type of marker a line is
 func DetectMarkerType(line string) MarkerType {
-	switch {
-	case line == HeaderMarker:
+	switch line {
+	case HeaderMarker:
 		return MarkerHeader
-	case line == DataMarker:
+	case DataMarker:
 		return MarkerData
-	case strings.HasPrefix(line, legacyMarkerPrefix) && strings.HasSuffix(line, legacyMarkerSuffix):
-		middle := line[len(legacyMarkerPrefix) : len(line)-len(legacyMarkerSuffix)]
-		if len(middle) > 0 && isNumeric(middle) {
-			return MarkerHeaderLegacy
-		}
 	}
 	return MarkerUnknown
 }
 
-// legacyMarkerPrefix is the prefix for old versioned header markers.
-const legacyMarkerPrefix = "# === VAULT HEADER v"
-
-// legacyMarkerSuffix is the suffix for old versioned header markers.
-const legacyMarkerSuffix = " ==="
-
 // ValidateHeaderMarker checks if a header marker line is valid.
-// Accepts both the new versionless format and old versioned formats for backward compatibility.
 // Returns nil if the marker is valid, or an error if invalid.
 func ValidateHeaderMarker(markerLine string) error {
-	markerType := DetectMarkerType(markerLine)
-	if markerType == MarkerHeader || markerType == MarkerHeaderLegacy {
+	if DetectMarkerType(markerLine) == MarkerHeader {
 		return nil
 	}
 	return fmt.Errorf("invalid vault header marker: %q", markerLine)
@@ -225,16 +225,6 @@ func ValidateDataMarker(markerLine string) error {
 		return nil
 	}
 	return fmt.Errorf("invalid vault data marker: %q", markerLine)
-}
-
-// isNumeric checks if a string contains only digits.
-func isNumeric(s string) bool {
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			return false
-		}
-	}
-	return true
 }
 
 // detectVersionFromJSON extracts the version from header JSON without full parsing.
@@ -300,8 +290,6 @@ func detectVersionFromJSON(data []byte) (int, error) {
 // UnmarshalHeaderVersioned parses header JSON using the specified version's parser.
 func UnmarshalHeaderVersioned(data []byte, version int) (*Header, error) {
 	switch version {
-	case 1:
-		return UnmarshalHeaderV1(data)
 	case 2:
 		return UnmarshalHeaderV2(data)
 	default:
@@ -313,12 +301,10 @@ func UnmarshalHeaderVersioned(data []byte, version int) (*Header, error) {
 func UnmarshalHeader(data []byte) (*Header, error) {
 	version, err := detectVersionFromJSON(data)
 	if err != nil {
-		// Fallback: try v1 format (for backward compatibility)
-		return UnmarshalHeaderV1(data)
+		return nil, err
 	}
-
-	if version < MinSupportedVersion {
-		return nil, fmt.Errorf("vault format v%d is no longer supported (minimum: v%d)", version, MinSupportedVersion)
+	if err := refuseFormat1("", version); err != nil {
+		return nil, err
 	}
 
 	return UnmarshalHeaderVersioned(data, version)
@@ -327,6 +313,9 @@ func UnmarshalHeader(data []byte) (*Header, error) {
 // parseVaultHeader validates the marker line, detects version from the header JSON,
 // and parses the header. Returns the parsed header and version number.
 func parseVaultHeader(markerLine, headerLine string) (*Header, int, error) {
+	if err := refuseFormat1(markerLine, 0); err != nil {
+		return nil, 0, err
+	}
 	if err := ValidateHeaderMarker(markerLine); err != nil {
 		return nil, 0, fmt.Errorf("invalid vault file: %w", err)
 	}
@@ -336,9 +325,8 @@ func parseVaultHeader(markerLine, headerLine string) (*Header, int, error) {
 		return nil, 0, fmt.Errorf("failed to detect vault version: %w", err)
 	}
 
-	if version < MinSupportedVersion {
-		return nil, 0, fmt.Errorf("vault format v%d is no longer supported (minimum: v%d)",
-			version, MinSupportedVersion)
+	if err := refuseFormat1("", version); err != nil {
+		return nil, 0, err
 	}
 
 	header, err := UnmarshalHeaderVersioned([]byte(headerLine), version)
@@ -436,7 +424,7 @@ func CreateValueEntry(secretKey string, sv SecretValue) (*Entry, error) {
 type VaultInfo struct {
 	Path          string     // Path to the vault file
 	Version       int        // Vault format version
-	MarkerFormat  MarkerType // Header marker format (current vs legacy)
+	MarkerFormat  MarkerType // Header marker format
 	IdentityCount int        // Number of identities in the vault
 	SecretCount   int        // Number of secrets in the vault
 }
@@ -498,7 +486,7 @@ func InspectVault(path string) (*VaultInfo, error) {
 	}
 
 	markerType := DetectMarkerType(markerLine)
-	if markerType != MarkerHeader && markerType != MarkerHeaderLegacy {
+	if markerType != MarkerHeader {
 		return nil, WrapVaultError(path, fmt.Errorf("invalid header marker: %q", markerLine))
 	}
 

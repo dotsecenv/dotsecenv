@@ -91,7 +91,6 @@ The merged `gpg.program` replaces whatever the user wrote. A merged `behavior.*`
 
 | Field | What it controls |
 |---|---|
-| `behavior.require_explicit_vault_upgrade` | Force users to run `vault doctor` rather than auto-upgrading |
 | `behavior.restrict_to_configured_vaults` | Reject `-v` flags; only honor vaults from config |
 | `behavior.post_quantum_encryption` | Level of [post-quantum encryption](/concepts/post-quantum) to insist on: `off`, `warn` or `require` |
 | `gpg.program` | Pin the GPG binary path (e.g. `/usr/bin/gpg`) |
@@ -128,7 +127,6 @@ A fragment may set:
 approved_algorithms:    # allow-list
 approved_vault_paths:   # allow-list
 behavior:               # scalars
-  require_explicit_vault_upgrade:
   restrict_to_configured_vaults:
   post_quantum_encryption:
 gpg:                    # scalar
@@ -272,10 +270,9 @@ approved_vault_paths:
   - /workspace/vault
 behavior:
   restrict_to_configured_vaults: true
-  require_explicit_vault_upgrade: true
 ```
 
-Combined with the baseline above, CI images get a single permitted vault path, no `-v` overrides, and no implicit format upgrades during a build.
+Combined with the baseline above, CI images get a single permitted vault path, and no `-v` overrides.
 
 ### Override a baseline value
 

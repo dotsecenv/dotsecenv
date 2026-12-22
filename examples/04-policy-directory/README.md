@@ -81,7 +81,6 @@ Policy directory: /etc/dotsecenv/policy.d (2 fragment(s))
     - ~/work/*/.dotsecenv/vault  [00-corp-baseline.yaml]
     - ~/personal/dotsecenv/vault  [99-team-overrides.yaml]
   behavior:
-    require_explicit_vault_upgrade: true  [00-corp-baseline.yaml]
     restrict_to_configured_vaults: true  [00-corp-baseline.yaml]
   gpg.program: /usr/bin/gpg  [99-team-overrides.yaml]
 ```

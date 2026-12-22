@@ -9,20 +9,15 @@ import (
 
 // Manager handles vault file operations with locking
 type Manager struct {
-	path                        string
-	readOnly                    bool
-	requireExplicitVaultUpgrade bool    // if true, don't auto-upgrade vaults
-	writer                      *Writer // holds the locked vault file while open
-	vault                       Vault   // cached vault for fast access
+	path     string
+	readOnly bool
+	writer   *Writer // holds the locked vault file while open
+	vault    Vault   // cached vault for fast access
 }
 
 // NewManager creates a new vault manager for the specified path.
-// requireExplicitUpgrade controls whether vaults are auto-upgraded (false) or only warned about (true).
-func NewManager(path string, requireExplicitUpgrade bool) *Manager {
-	return &Manager{
-		path:                        path,
-		requireExplicitVaultUpgrade: requireExplicitUpgrade,
-	}
+func NewManager(path string) *Manager {
+	return &Manager{path: path}
 }
 
 // OpenAndLock opens the vault file and locks it for exclusive access
@@ -50,22 +45,6 @@ func (m *Manager) OpenAndLock() error {
 		return fmt.Errorf("failed to initialize vault: %w", err)
 	}
 	m.writer = writer
-
-	// Check and upgrade vault if needed (only for read-write mode)
-	if !m.readOnly {
-		upgraded, err := CheckAndUpgradeVault(writer, m.path, m.requireExplicitVaultUpgrade)
-		if err != nil {
-			_ = m.Unlock()
-			return fmt.Errorf("failed to check/upgrade vault: %w", err)
-		}
-		if upgraded {
-			// Reload writer after upgrade to get fresh state
-			if err := writer.Reload(); err != nil {
-				_ = m.Unlock()
-				return fmt.Errorf("failed to reload vault after upgrade: %w", err)
-			}
-		}
-	}
 
 	// Load vault into memory for fast access
 	vault, err := writer.ReadVault()

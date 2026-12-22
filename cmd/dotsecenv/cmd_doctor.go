@@ -23,7 +23,7 @@ This is a top-level alias for 'dotsecenv vault doctor'.
 Checks performed:
   - GPG agent availability
   - Crypto module (GOFIPS140 build setting, module version, FIPS mode)
-  - Vault format version (upgrades outdated vaults)
+  - Vault format version
   - Legacy RSA identities (warning only; owners replace their keys)
   - Vault fragmentation (defragments if needed)
 
@@ -49,7 +49,7 @@ Exit codes:
 			os.Exit(int(clilib.PrintError(os.Stderr, clilib.NewError(parseErr.Error(), clilib.ExitGeneralError))))
 		}
 
-		cli, err := createReadCLI()
+		cli, err := createCLI()
 		if err != nil {
 			os.Exit(int(clilib.PrintError(os.Stderr, err)))
 		}

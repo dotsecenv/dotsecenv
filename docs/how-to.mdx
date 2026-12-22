@@ -261,7 +261,7 @@ Output:
 
 ### Fix issues
 
-`validate` only reports problems. `doctor --fix` upgrades outdated vault formats and defragments vaults:
+`validate` only reports problems. `doctor --fix` defragments vaults:
 
 ```bash
 dotsecenv doctor --fix
@@ -440,10 +440,10 @@ All vaults are up to date.
 The `doctor` command performs these checks:
 
 - GPG agent availability: verifies that gpg-agent is running
-- Vault format version: checks whether vaults need upgrading
+- Vault format version: reports each vault's format; a format 1 vault fails to load
 - Vault fragmentation: checks whether defragmentation is needed
 
-After displaying health check results, doctor offers to fix any issues found (upgrade outdated vaults, defragment fragmented vaults).
+After displaying health check results, doctor offers to defragment fragmented vaults.
 
 ### Auto-fix without prompting
 
