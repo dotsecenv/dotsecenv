@@ -1,0 +1,27 @@
+name: Mind the diff guard
+
+# Fails a pull request that is marked breaking, with a `!` in its title or a
+# `BREAKING CHANGE:` footer in its description, and adds no upgrade entry
+# under .releasetools/mind-the-diff. Also fails a changed upgrade file that
+# breaks the format. `edited` reruns it when the title or description changes.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  mind-the-diff-guard:
+    name: mind-the-diff-guard
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The guard compares the branch with where it forked from main.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: releasetools/actions/mind-the-diff-guard@b204993c251b3aa50e8c7739076dac99043b3299  # v0.15.0
