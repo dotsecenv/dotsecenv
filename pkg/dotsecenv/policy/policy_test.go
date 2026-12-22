@@ -276,6 +276,28 @@ func TestLoadFromDir_InsecureOwner(t *testing.T) {
 	}
 }
 
+// A fragment that sets the removed upgrade key to true is refused, and the
+// error names the fragment and the upgrade file.
+func TestLoadFromDir_RemovedUpgradeKey(t *testing.T) {
+	dir := t.TempDir()
+	writeFragment(t, dir, "00-base.yaml", "behavior:\n  require_explicit_vault_upgrade: true\n")
+
+	_, _, err := loadFromDir(dir, secureStat(0))
+	if !errors.Is(err, ErrMalformedFragment) {
+		t.Fatalf("expected ErrMalformedFragment, got: %v", err)
+	}
+	for _, want := range []string{"00-base.yaml", "require_explicit_vault_upgrade", ".releasetools/mind-the-diff/0.15.0.md"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error should name %s, got: %v", want, err)
+		}
+	}
+
+	writeFragment(t, dir, "00-base.yaml", "behavior:\n  require_explicit_vault_upgrade: false\n")
+	if _, _, err := loadFromDir(dir, secureStat(0)); err != nil {
+		t.Errorf("false should load, got: %v", err)
+	}
+}
+
 func TestLoadFromDir_MalformedYAML(t *testing.T) {
 	dir := t.TempDir()
 	writeFragment(t, dir, "00-bad.yaml", "approved_algorithms: [unclosed")
