@@ -31,6 +31,7 @@ _Unreleased_
 - The release workflow checks for an existing release with `gh` instead of installing the `rt` CLI through an unpinned action, and the release docs point at `/release:release` (#613)
 - Each release that broke something has an upgrade file in `.releasetools/mind-the-diff/<version>.md`: 42 entries across 18 releases and unreleased `main`. An entry names the files a break touches, a read-only check that finds them, the change to make and a check that the change is complete. The `mind-the-diff` agent plugin reads the files to check before an upgrade and to repair after one (#619)
 - The upgrade files also hold 12 notices, in 10 releases, for breaks that change only what a command prints, stores or exits with. A notice lists the callers to review and says what to look at in each; it changes nothing (#620)
+- The upgrade files record eight more breaks: a signing-only key refused at `login`, writes refused by the clock check, `secret share` and `secret revoke` with a vault path, failed writes that exit 3, the shell plugin restoring earlier values, an empty value refused by `secret store`, `secret get` with no argument, and trailing whitespace in `.secenv` values (#622)
 
 ---
 
