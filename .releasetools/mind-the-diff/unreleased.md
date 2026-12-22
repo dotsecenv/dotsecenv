@@ -125,7 +125,7 @@ vaults: a CI job that runs `validate` on a shared vault fails for the whole team
 This reads FINGERPRINT from the local keyring and changes nothing. It uses the colon listing's fields 2 (validity),
 3 (bits), 4 (algorithm), 12 (capabilities) and 17 (curve):
 
-```shell
+```bash
 gpg --with-colons --list-keys FINGERPRINT |
   awk -F: '$1 == "sub" && $12 ~ /e/ && $2 !~ /[rei]/ { c = $17
     if ($4 == 1) print "RSA"; else if (c == "cv25519" || $4 == 25) print "Ed25519"
@@ -140,8 +140,8 @@ gpg --with-colons --list-keys FINGERPRINT |
   done
 ```
 
-A hit names a subkey that CONFIG does not approve. It does not compare `min_bits`, and reports every ML-KEM subkey as
-`other`. With this release, `dotsecenv validate` checks the identities stored in a vault.
+A hit names a subkey that CONFIG does not approve. Run the check with `sh` or `bash`; zsh rejects it. It does not
+compare `min_bits`, and reports every ML-KEM subkey as `other`, also after the change. With this release, `dotsecenv validate` checks the identities stored in a vault.
 
 ### Ask first
 
