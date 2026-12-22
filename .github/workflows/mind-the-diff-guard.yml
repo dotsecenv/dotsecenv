@@ -24,4 +24,4 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: releasetools/actions/mind-the-diff-guard@b204993c251b3aa50e8c7739076dac99043b3299  # v0.15.0
+      - uses: releasetools/actions/mind-the-diff-guard@5674401a7c795c6fa7b1d75cb45a4a804db1b195  # v0.16.0
