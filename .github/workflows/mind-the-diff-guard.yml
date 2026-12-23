@@ -5,6 +5,12 @@ name: Mind the diff guard
 # under .releasetools/mind-the-diff. Also fails a changed upgrade file that
 # breaks the format. `edited` reruns it when the title or description changes,
 # and `labeled` and `unlabeled` when the `do-not-mind-the-diff` label does.
+#
+# The merge gate, ci-merge-gate.yml, starts on none of those three events and
+# keeps the result of the guard run it read first. The last step re-runs the
+# gate's job for this workflow when the two results differ, in either
+# direction. On a pull request from a fork the token cannot re-run a job: a
+# maintainer re-runs `ci-merge-gate (mind-the-diff-guard.yml)` by hand.
 on:
   pull_request:
     branches: [main]
@@ -12,11 +18,19 @@ on:
 
 permissions: {}
 
+# A newer title, description or label replaces the run that read the older one.
+concurrency:
+  group: mind-the-diff-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   mind-the-diff-guard:
     name: mind-the-diff-guard
     runs-on: ubuntu-26.04
+    # The last step can wait for the merge gate, which waits up to 75 minutes.
+    timeout-minutes: 90
     permissions:
+      actions: write # re-run the merge gate's job for this workflow
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -26,3 +40,36 @@ jobs:
           persist-credentials: false
 
       - uses: releasetools/actions/mind-the-diff-guard@5674401a7c795c6fa7b1d75cb45a4a804db1b195  # v0.16.0
+
+      - name: Re-run the merge gate's job when its result is stale
+        if: ${{ always() && contains(fromJSON('["edited", "labeled", "unlabeled"]'), github.event.action) }}
+        env:
+          GH_TOKEN: ${{ github.token }} # no runner default
+          GH_REPO: ${{ github.repository }} # gh reads GH_REPO
+          SHA: ${{ github.event.pull_request.head.sha }} # not $GITHUB_SHA, the merge commit
+          GUARD: ${{ job.status }}
+          SHARD: ci-merge-gate (mind-the-diff-guard.yml)
+        run: |
+          set -euo pipefail
+          run=$(gh api \
+            "repos/${GH_REPO}/actions/workflows/ci-merge-gate.yml/runs?head_sha=${SHA}&event=pull_request&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$run" ]; then
+            echo "No merge gate run for ${SHA}."
+            exit 0
+          fi
+          shard=$(gh api "repos/${GH_REPO}/actions/runs/${run}/jobs?per_page=100" \
+            --jq ".jobs[] | select(.name == \"${SHARD}\") | [.id, .status, .conclusion // \"\"] | @tsv")
+          IFS=$'\t' read -r id status conclusion <<<"$shard"
+          # shortcut: a gate job still running is left alone, since it reads the
+          # newest guard run, and waiting for it could wait on this run. It can
+          # have read an older run in the seconds before this one registered;
+          # re-run it by hand if that shows up.
+          if [ "$status" != "completed" ] || [ "$conclusion" = "$GUARD" ]; then
+            echo "Merge gate job is ${status} ${conclusion}; guard is ${GUARD}. Nothing to re-run."
+            exit 0
+          fi
+          # A job re-runs only once its whole run has finished.
+          gh run watch "$run" --interval 60 >/dev/null || true
+          gh run rerun --job "$id" ||
+            echo "::warning::Could not re-run the merge gate job; re-run \"${SHARD}\" by hand."
