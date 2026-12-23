@@ -10,6 +10,10 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 _Unreleased_
 
+### Bug Fixes
+
+- The website forces domutils 4.1.0+ through a pnpm override and moves to parse5 8.1.1 and postcss-selector-parser 6.1.6, clearing 8 security alerts, two of whose packages Dependabot could not update (#639)
+
 ### Other
 
 - The mind-the-diff guard reruns when the `do-not-mind-the-diff` label is added to or removed from a pull request (#634)
