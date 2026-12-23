@@ -5,6 +5,11 @@ name: Mind the diff guard
 # under .releasetools/mind-the-diff. Also fails a changed upgrade file that
 # breaks the format. `edited` reruns it when the title or description changes,
 # and `labeled` and `unlabeled` when the `do-not-mind-the-diff` label does.
+#
+# The merge gate, ci-merge-gate.yml, starts on none of those three events and
+# keeps the result of the guard run it read first. After the label turns this
+# guard green, re-run the failed `ci-merge-gate (mind-the-diff-guard.yml)` job:
+# it reads the newest guard run and passes.
 on:
   pull_request:
     branches: [main]
