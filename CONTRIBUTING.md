@@ -142,6 +142,7 @@ docs/installation-guide
 - [ ] Linting passes (`make lint`)
 - [ ] Documentation updated (if applicable)
 - [ ] Commit messages follow conventions
+- [ ] The description has a `release-note` block: one user-facing sentence, or `NONE`
 - [ ] No secrets or credentials in code
 
 ### Review Process
