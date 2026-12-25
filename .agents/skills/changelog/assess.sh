@@ -2,11 +2,11 @@
 #
 # Assess changelog completeness.
 #
-# Lists PRs merged since the last release tag that are NOT yet recorded under
-# the "## Upcoming" section of the website changelog. Run it in the release
-# PR (and any time you want to verify the changelog is keeping up). Release
-# notes are meant to build up one entry per PR, so this should normally be
-# empty.
+# Lists commits since the last release tag whose PR is NOT recorded in the
+# website changelog above that release's section. Run it in the release PR once
+# the new section is written, when it should be empty. Between releases it lists
+# what the next section has to cover. A commit whose release-note block says
+# NONE needs no line and is left out.
 #
 # Exit codes: 0 = changelog covers everything since the last tag,
 #             1 = some commits are missing, 2 = setup error.
@@ -24,27 +24,33 @@ LAST="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
 [ -n "$LAST" ] || { echo "error: no release tags found (git describe --tags)" >&2; exit 2; }
 echo "==> last release tag: $LAST"
 
-# PR numbers already recorded under "## Upcoming" (until the next "## ").
-recorded="$(awk '/^## Upcoming$/ {f=1; next} /^## / {f=0} f' "$CL" \
+grep -qE "^## ${LAST//./\\.}( |\$)" "$CL" \
+  || { echo "error: no '## $LAST' section in $CL" >&2; exit 2; }
+
+# PR numbers recorded above the last release's section.
+recorded="$(awk -v last="$LAST" '$1 == "##" && $2 == last {exit} {print}' "$CL" \
   | grep -oE '#[0-9]+' | tr -d '#' | sort -u || true)"
 
 echo
-echo "==> commits since ${LAST} not yet under '## Upcoming':"
+echo "==> commits since ${LAST} not in the changelog above it:"
 missing=0
-while IFS= read -r subject; do
-  [ -n "$subject" ] || continue
+while read -r sha subject; do
+  [ -n "$sha" ] || continue
   pr="$(printf '%s' "$subject" | grep -oE '\(#[0-9]+\)$' | grep -oE '[0-9]+' || true)"
   if [ -n "$pr" ] && printf '%s\n' "$recorded" | grep -qx "$pr"; then
     continue
   fi
+  note="$(git -C "$ROOT" log -1 --pretty='%b' "$sha" | tr -d '\r' \
+    | awk '/^```release-note *$/ {f=1; next} /^```/ {f=0} f')"
+  [ "$note" != "NONE" ] || continue
   printf '  %-10s %s\n' "${pr:+#$pr}" "$subject"
   missing=$((missing + 1))
-done < <(git -C "$ROOT" log "${LAST}..HEAD" --pretty='%s')
+done < <(git -C "$ROOT" log "${LAST}..HEAD" --pretty='%h %s')
 
 echo
 if [ "$missing" -ne 0 ]; then
-  echo "RESULT: ${missing} commit(s) since ${LAST} are not in 'Upcoming'." >&2
+  echo "RESULT: ${missing} commit(s) since ${LAST} are not in the changelog." >&2
   echo "Add an entry for each (see .agents/skills/changelog/SKILL.md) before releasing." >&2
   exit 1
 fi
-echo "RESULT: 'Upcoming' covers every commit since ${LAST}."
+echo "RESULT: the changelog covers every commit since ${LAST}."

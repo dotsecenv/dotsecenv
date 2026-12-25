@@ -246,12 +246,14 @@ What the script does NOT do — handle manually if needed:
   the description; GitHub adds the `Co-authored-by:` footer from the commit
   trailers. End the description with a `---` line so that footer is set off by
   a separator.
-- **Changelog:** every PR adds one line to the `## Upcoming` section of
-  `website/src/content/docs/changelog.mdx` (use the `changelog` skill,
-  `.agents/skills/changelog/SKILL.md`), in the subsection for its type (`feat` ->
-  Features, `fix` -> Bug Fixes, else Other), ending with the PR number. Release
-  notes build up per PR; the release PR stamps "Upcoming" to the tag.
-  `bash .agents/skills/changelog/assess.sh` reports any merged PRs missing from it.
+- **Changelog:** every PR declares its release note in a fenced `release-note`
+  block in its description, above the closing `---` line, and leaves the
+  changelog pages alone. The squash commit carries the note to `main`, and the
+  release PR collects the notes into `website/src/content/docs/changelog.mdx`
+  and `docs/changelog.mdx`. The `changelog` skill,
+  `.agents/skills/changelog/SKILL.md`, has the format and the release steps.
+  `bash .agents/skills/changelog/assess.sh` lists the merged PRs that the
+  changelog lacks.
 - **Upgrade files:** a change marked breaking (`!`) adds an entry to
   `.releasetools/mind-the-diff/unreleased.md`, in the format of the
   [mind-the-diff convention](https://github.com/releasetools/conventions/blob/main/conventions/mind-the-diff.md);
@@ -262,8 +264,7 @@ What the script does NOT do — handle manually if needed:
   The release renames the file to its version.
 - **Two copies of the docs:** `website/src/content/docs/` builds dotsecenv.com
   with Starlight, and `docs/` holds the same pages for Docs7. A PR that changes
-  a page in one makes the same change to the other, changelog entries
-  included. A new page in `docs/` also goes into the navigation in
+  a page in one makes the same change to the other. A new page in `docs/` also goes into the navigation in
   `docs/docs.json`. The `docs/` copy uses Docs7 markup and has no imports:
   `<Note>`, `<Tip>`, `<Warning>` and `<Danger>` replace `<Aside>`,
   `<Tab title="...">` replaces `<TabItem label="...">`, each numbered item

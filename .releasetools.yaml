@@ -24,4 +24,7 @@ release:
   #           with {version} where the version goes
 
 conventions:
-  except: []
+  # Each change declares its note in its pull request, and the release collects
+  # them into the website changelog. See .agents/skills/changelog/SKILL.md.
+  except:
+    - changelog-per-change
