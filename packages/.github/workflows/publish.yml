@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Verify this commit holds monorepo packages/
         id: provenance
-        uses: releasetools/actions/verify-signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
+        uses: releasetools/actions/verify-signed-push@67debbf80f8eed510d854743805e252a910e42df  # v0.17.0
         with:
           source-repository: dotsecenv/dotsecenv
           source-path: packages
