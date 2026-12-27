@@ -6,6 +6,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_SCRIPT="${SCRIPT_DIR}/install.sh"
 
+# The installer writes under HOME, so no test may see the developer's own.
+E2E_HOME="$(mktemp -d)"
+export HOME="${E2E_HOME}"
+
 TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
@@ -23,6 +27,7 @@ run_test() {
 # Source install.sh for unit-style tests (guard prevents main from running)
 # ---------------------------------------------------------------------------
 source "${INSTALL_SCRIPT}"
+trap 'rm -rf "${E2E_HOME}"' EXIT
 
 # ---------------------------------------------------------------------------
 # Resolve test version
@@ -207,7 +212,7 @@ echo ""
 echo "==> E. Full Install — binary only"
 
 E2E_TMP="$(mktemp -d)"
-trap 'rm -rf "${E2E_TMP}"' EXIT
+trap 'rm -rf "${E2E_HOME}" "${E2E_TMP}"' EXIT
 
 # Test 15: Run installer with binary-only flags
 run_test "Full install binary-only succeeds" bash "${INSTALL_SCRIPT}" \
@@ -635,7 +640,7 @@ echo ""
 echo "==> O. Uninstall"
 
 UNINSTALL_TMP="$(mktemp -d)"
-trap 'rm -rf "${E2E_TMP}" "${UNINSTALL_TMP}"' EXIT
+trap 'rm -rf "${E2E_HOME}" "${E2E_TMP}" "${UNINSTALL_TMP}"' EXIT
 
 # in_home HOME ARGS...: run install.sh with a clean environment and that HOME.
 # /bin/bash is bash 3.2 on macOS.
