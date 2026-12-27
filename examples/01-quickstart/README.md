@@ -61,11 +61,10 @@ Vault 1 (/tmp/tmp.XXXXXXXX/vault):
 ==> done.
 ```
 
-You will also see a "decrypting in non-interactive terminal" warning printed
-to stderr by `secret get`. That warning is correct: real-world workflows
-should run inside a TTY (or behind the shell plugin) so the GPG agent can
-prompt for the passphrase. The script could suppress the warning, but doing
-so would defeat its purpose, so we leave it visible.
+At a terminal, `secret get` also prints a "GPG key ... has no passphrase"
+warning to stderr. The warning is correct: the script creates its throwaway
+key with `--no-passphrase` so that it can run unattended. Give a real key a
+passphrase. Without a terminal, as in CI, `secret get` prints no such warning.
 
 ## Files
 
