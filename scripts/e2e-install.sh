@@ -375,6 +375,18 @@ run_test "Empty DETECTED_MANAGERS with clean HOME" bash -c "
     [ \${#DETECTED_MANAGERS[@]} -eq 0 ]
 "
 
+# macOS ships bash 3.2, where expanding an empty array under `set -u` is fatal.
+run_test "Shell plugin installs with no plugin manager under /bin/bash" /bin/bash -c "
+    source '${INSTALL_SCRIPT}'
+    FAKEHOME=\$(mktemp -d)
+    HOME=\"\$FAKEHOME\"
+    trap 'rm -rf \"\$FAKEHOME\"' EXIT
+    ZSH='' OSH='' ZINIT_HOME='' ANTIDOTE_HOME=''
+    git() { :; }
+    out=\$(install_shell_plugin 2>&1) || { echo \"\$out\"; exit 1; }
+    grep -q 'Plugin setup instructions' <<<\"\$out\" || { echo \"\$out\"; exit 1; }
+"
+
 # ===================================================================
 # I. TF Credentials Helper (network, real download)
 # ===================================================================
