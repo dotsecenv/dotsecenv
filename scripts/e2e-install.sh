@@ -629,6 +629,128 @@ run_test "installed v1.2.3 matches 1.2.3" has_version v1.2.3 1.2.3
 run_test "unparseable version output does not match" lacks_version "" v1.2.3
 
 # ===================================================================
+# O. Uninstall (one real install, then no network)
+# ===================================================================
+echo ""
+echo "==> O. Uninstall"
+
+UNINSTALL_TMP="$(mktemp -d)"
+trap 'rm -rf "${E2E_TMP}" "${UNINSTALL_TMP}"' EXIT
+
+# in_home HOME ARGS...: run install.sh with a clean environment and that HOME.
+# /bin/bash is bash 3.2 on macOS.
+in_home() {
+    local home="$1"; shift
+    env -i HOME="$home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GITHUB_TOKEN="${GITHUB_TOKEN:-}" \
+        /bin/bash "${INSTALL_SCRIPT}" "$@"
+}
+
+list_files() { (cd "$1" && find . ! -type d | sort); }
+
+# new_home NAME: a home with a vault next to the plugin and an installed binary.
+new_home() {
+    local home="${UNINSTALL_TMP}/$1"
+    mkdir -p "$home/.local/share/dotsecenv" "$home/.local/bin"
+    echo vault > "$home/.local/share/dotsecenv/vault"
+    echo binary > "$home/.local/bin/dotsecenv"
+    echo "$home"
+}
+
+# add_plugin HOME: clone a one-commit plugin repository to the plugin path.
+add_plugin() {
+    local origin="$1.origin"
+    git init -q "$origin"
+    git -C "$origin" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false \
+        commit -q --allow-empty -m init
+    git clone -q "$origin" "$1/.local/share/dotsecenv/plugin" 2>/dev/null
+}
+
+# An install step that writes a file uninstall does not know about fails here.
+uninstall_reverses_install() {
+    local home before
+    home="$(new_home roundtrip)"
+    rm "$home/.local/bin/dotsecenv"
+    mkdir -p "$home/.config/dotsecenv" "$home/.oh-my-zsh/custom/plugins" "$home/.oh-my-bash/custom/plugins"
+    echo config > "$home/.config/dotsecenv/config"
+    before="$(list_files "$home")"
+    in_home "$home" --version "${TEST_VERSION}" --no-verify >/dev/null || return 1
+    [ -L "$home/.config/fish/conf.d/dotsecenv.fish" ] && [ -L "$home/.oh-my-zsh/custom/plugins/dotsecenv" ] \
+        && [ -x "$home/.local/bin/git-credential-dotsecenv" ] || { echo "install is incomplete"; return 1; }
+    in_home "$home" --uninstall || return 1
+    diff <(echo "$before") <(list_files "$home")
+}
+
+uninstall_keeps_edited_plugin() {
+    local home plugin
+    home="$(new_home edited)"; add_plugin "$home"
+    plugin="$home/.local/share/dotsecenv/plugin"
+    echo mine > "$plugin/notes"
+    in_home "$home" --uninstall 2>&1 | grep -F "Kept $plugin" && [ -f "$plugin/notes" ]
+}
+
+uninstall_keeps_plugin_commits() {
+    local home plugin
+    home="$(new_home committed)"; add_plugin "$home"
+    plugin="$home/.local/share/dotsecenv/plugin"
+    git -C "$plugin" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false \
+        commit -q --allow-empty -m mine
+    in_home "$home" --uninstall 2>&1 | grep -F "Kept $plugin" && [ -d "$plugin" ]
+}
+
+uninstall_keeps_symlinks() {
+    local home
+    home="$(new_home symlinks)"
+    mkdir -p "$home/.config/fish/conf.d"
+    echo other > "$home/other"
+    ln -sf "$home/other" "$home/.local/bin/dotsecenv"
+    ln -s "$home/other" "$home/.config/fish/conf.d/dotsecenv.fish"
+    in_home "$home" --uninstall 2>&1 | grep -F "Kept $home/.local/bin/dotsecenv" \
+        && [ -L "$home/.local/bin/dotsecenv" ] && [ -L "$home/.config/fish/conf.d/dotsecenv.fish" ]
+}
+
+# shellcheck disable=SC2329
+uninstall_keeps_packaged_files() (
+    HOME=/nonexistent
+    dpkg() { return 0; }
+    echo packaged > "${UNINSTALL_TMP}/packaged"
+    remove_file "${UNINSTALL_TMP}/packaged"
+    [ -f "${UNINSTALL_TMP}/packaged" ]
+)
+
+uninstall_honors_component_flags() {
+    local home
+    home="$(new_home flags)"; add_plugin "$home"
+    in_home "$home" --uninstall --no-install-shell-plugin || return 1
+    [ -d "$home/.local/share/dotsecenv/plugin" ] && [ ! -e "$home/.local/bin/dotsecenv" ]
+}
+
+uninstall_names_dangling_settings() {
+    local home out
+    home="$(new_home settings)"
+    echo "source $home/.local/share/dotsecenv/plugin/dotsecenv.plugin.zsh" > "$home/.zshrc"
+    HOME="$home" git config --file "$home/.gitconfig" credential.helper dotsecenv
+    echo 'credentials_helper "dotsecenv" {}' > "$home/.terraformrc"
+    out="$(in_home "$home" --uninstall 2>&1)" || { echo "$out"; return 1; }
+    grep -qF "$home/.zshrc still sources" <<<"$out" && grep -qF "git still uses" <<<"$out" \
+        && grep -qF ".terraformrc still names" <<<"$out" || { echo "$out"; return 1; }
+}
+
+uninstall_twice_succeeds() {
+    local home
+    home="$(new_home twice)"
+    in_home "$home" --uninstall && in_home "$home" --uninstall | grep -F "Nothing to remove"
+}
+
+run_test "uninstall removes every file the installer wrote and nothing else" uninstall_reverses_install
+run_test "uninstall keeps a plugin clone with added files" uninstall_keeps_edited_plugin
+run_test "uninstall keeps a plugin clone with local commits" uninstall_keeps_plugin_commits
+run_test "uninstall keeps symlinks it did not make" uninstall_keeps_symlinks
+run_test "uninstall keeps files a system package owns" uninstall_keeps_packaged_files
+run_test "uninstall leaves components turned off with --no-install-*" uninstall_honors_component_flags
+run_test "uninstall names settings that point at removed files" uninstall_names_dangling_settings
+run_test "a second uninstall finds nothing and succeeds" uninstall_twice_succeeds
+
+# ===================================================================
 # Final Report
 # ===================================================================
 echo ""

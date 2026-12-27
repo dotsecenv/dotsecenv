@@ -266,6 +266,7 @@ Every setting can be configured via a CLI flag or an environment variable. CLI f
 | TF credentials helper | `--[no-]install-tf-credentials-helper` | `INSTALL_TF_CREDENTIALS_HELPER` | `1` (yes) | Install the Terraform credentials helper |
 | Git credentials helper | `--[no-]install-git-credentials-helper` | `INSTALL_GIT_CREDENTIALS_HELPER` | `1` (yes) | Install the git credential helper next to the binary |
 | Verification | `--[no-]verify` | `VERIFY` | `1` (yes) | Verify the GPG signature and SHA-256 checksum; stop on any failure |
+| Uninstall | `--uninstall` | — | — | Remove an install instead. See [Uninstalling](#uninstalling) |
 | Help | `-h`, `--help` | — | — | Show help and exit |
 
 #### What the Installer Does
@@ -429,10 +430,22 @@ Homebrew casks automatically handle quarantine removal, so Gatekeeper warnings a
     ```
   </TabItem>
 
-  <TabItem label="Binary">
+  <TabItem label="Install script">
+    Pass the same `--system` or `--install-dir` as for the install:
+
     ```bash
-    sudo rm /usr/local/bin/dotsecenv
+    # Installed to ~/.local/bin (the default)
+    curl -fsSL https://get.dotsecenv.com/install.sh | bash -s -- --uninstall
+
+    # Installed with --system
+    curl -fsSL https://get.dotsecenv.com/install.sh | bash -s -- --uninstall --system
     ```
+
+    This removes the binary, both credential helpers, the completions, the man pages and the shell plugin. A `--no-install-*` flag keeps that component. The script keeps a plugin directory that you changed, and files that Homebrew or a system package owns.
+
+    It does not edit your settings or run a plugin manager. It names the `source` lines, Git and Terraform settings that point at removed files, and tells you if Fisher or Oh My Fish still manages the plugin.
+
+    If you downloaded the binary by hand, delete that file.
   </TabItem>
 </Tabs>
 
