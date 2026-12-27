@@ -56,6 +56,7 @@ INSTALL_COMPLETIONS="${INSTALL_COMPLETIONS:-1}"
 INSTALL_MAN_PAGES="${INSTALL_MAN_PAGES:-1}"
 SYSTEM_INSTALL="${SYSTEM_INSTALL:-0}"
 VERIFY="${VERIFY:-1}"
+UNINSTALL=0
 
 # Share dir for --system installs. macOS SIP prevents writes to /usr/share.
 SHARE_PREFIX="/usr/share"
@@ -357,21 +358,32 @@ is_system_install() {
     [ "${SYSTEM_INSTALL}" -eq 1 ]
 }
 
+# Where each component goes. The install steps and uninstall both read these.
+resolve_component_dirs() {
+    if is_system_install; then
+        BASH_COMP_DIR="${SHARE_PREFIX}/bash-completion/completions"
+        ZSH_COMP_DIR="${SHARE_PREFIX}/zsh/site-functions"
+        FISH_COMP_DIR="${SHARE_PREFIX}/fish/vendor_completions.d"
+        MAN_DIR="/usr/local/share/man/man1"
+        PLUGIN_DIR="${SHARE_PREFIX}/dotsecenv/plugin"
+        TF_PLUGIN_DIR="${SHARE_PREFIX}/terraform/plugins"
+    else
+        BASH_COMP_DIR="${HOME}/.local/share/bash-completion/completions"
+        ZSH_COMP_DIR="${HOME}/.local/share/zsh/site-functions"
+        FISH_COMP_DIR="${HOME}/.config/fish/completions"
+        MAN_DIR="${HOME}/.local/share/man/man1"
+        PLUGIN_DIR="${HOME}/.local/share/dotsecenv/plugin"
+        TF_PLUGIN_DIR="${HOME}/.terraform.d/plugins"
+    fi
+    OMZ_PLUGIN_LINK="${ZSH_CUSTOM:-${ZSH:-${HOME}/.oh-my-zsh}/custom}/plugins/dotsecenv"
+    OMB_PLUGIN_LINK="${OSH:-${HOME}/.oh-my-bash}/custom/plugins/dotsecenv"
+}
+
 install_completions() {
     local tmp_dir="$1"
 
     info "Installing shell completions..."
-
-    local bash_comp_dir zsh_comp_dir fish_comp_dir
-    if is_system_install; then
-        bash_comp_dir="${SHARE_PREFIX}/bash-completion/completions"
-        zsh_comp_dir="${SHARE_PREFIX}/zsh/site-functions"
-        fish_comp_dir="${SHARE_PREFIX}/fish/vendor_completions.d"
-    else
-        bash_comp_dir="${HOME}/.local/share/bash-completion/completions"
-        zsh_comp_dir="${HOME}/.local/share/zsh/site-functions"
-        fish_comp_dir="${HOME}/.config/fish/completions"
-    fi
+    resolve_component_dirs
 
     local installed=0
     for shell_type in bash zsh fish; do
@@ -380,9 +392,9 @@ install_completions() {
 
         local dest_dir
         case "${shell_type}" in
-            bash) dest_dir="${bash_comp_dir}" ;;
-            zsh)  dest_dir="${zsh_comp_dir}" ;;
-            fish) dest_dir="${fish_comp_dir}" ;;
+            bash) dest_dir="${BASH_COMP_DIR}" ;;
+            zsh)  dest_dir="${ZSH_COMP_DIR}" ;;
+            fish) dest_dir="${FISH_COMP_DIR}" ;;
         esac
 
         local dest_file="${dest_dir}/dotsecenv"
@@ -413,25 +425,19 @@ install_man_pages() {
     local tmp_dir="$1"
 
     info "Installing man pages..."
-
-    local man_dir
-    if is_system_install; then
-        man_dir="/usr/local/share/man/man1"
-    else
-        man_dir="${HOME}/.local/share/man/man1"
-    fi
+    resolve_component_dirs
 
     local found=0
     for man_file in "${tmp_dir}"/man/man1/*.1; do
         [ -f "$man_file" ] || continue
         found=1
 
-        if need_sudo "${man_dir}" 2>/dev/null; then
-            maybe_sudo mkdir -p "${man_dir}"
-            maybe_sudo cp "${man_file}" "${man_dir}/"
+        if need_sudo "${MAN_DIR}" 2>/dev/null; then
+            maybe_sudo mkdir -p "${MAN_DIR}"
+            maybe_sudo cp "${man_file}" "${MAN_DIR}/"
         else
-            mkdir -p "${man_dir}"
-            cp "${man_file}" "${man_dir}/"
+            mkdir -p "${MAN_DIR}"
+            cp "${man_file}" "${MAN_DIR}/"
         fi
     done
 
@@ -491,40 +497,35 @@ install_shell_plugin() {
     detect_plugin_managers
 
     local plugin_repo="https://github.com/${GITHUB_ORG}/plugin.git"
-    local plugin_dir
-    if is_system_install; then
-        plugin_dir="${SHARE_PREFIX}/dotsecenv/plugin"
-    else
-        plugin_dir="${HOME}/.local/share/dotsecenv/plugin"
-    fi
+    resolve_component_dirs
     local instructions=()
 
     # Clone plugin
-    if need_sudo "${plugin_dir}" 2>/dev/null || need_sudo "$(dirname "${plugin_dir}")" 2>/dev/null; then
-        if [ -d "${plugin_dir}" ]; then
+    if need_sudo "${PLUGIN_DIR}" 2>/dev/null || need_sudo "$(dirname "${PLUGIN_DIR}")" 2>/dev/null; then
+        if [ -d "${PLUGIN_DIR}" ]; then
             info "Plugin already installed, updating..."
-            maybe_sudo git -C "${plugin_dir}" pull --quiet 2>/dev/null || true
+            maybe_sudo git -C "${PLUGIN_DIR}" pull --quiet 2>/dev/null || true
         else
-            maybe_sudo mkdir -p "$(dirname "${plugin_dir}")"
-            maybe_sudo git clone --quiet "${plugin_repo}" "${plugin_dir}"
+            maybe_sudo mkdir -p "$(dirname "${PLUGIN_DIR}")"
+            maybe_sudo git clone --quiet "${plugin_repo}" "${PLUGIN_DIR}"
         fi
     else
-        if [ -d "${plugin_dir}" ]; then
+        if [ -d "${PLUGIN_DIR}" ]; then
             info "Plugin already installed, updating..."
-            git -C "${plugin_dir}" pull --quiet 2>/dev/null || true
+            git -C "${PLUGIN_DIR}" pull --quiet 2>/dev/null || true
         else
-            mkdir -p "$(dirname "${plugin_dir}")"
-            git clone --quiet "${plugin_repo}" "${plugin_dir}"
+            mkdir -p "$(dirname "${PLUGIN_DIR}")"
+            git clone --quiet "${plugin_repo}" "${PLUGIN_DIR}"
         fi
     fi
-    success "Plugin installed to ${plugin_dir}"
+    success "Plugin installed to ${PLUGIN_DIR}"
 
     # Link fish conf.d if fish is present
     if [ -d "${HOME}/.config/fish" ]; then
         local fish_conf_dir="${HOME}/.config/fish/conf.d"
         mkdir -p "${fish_conf_dir}"
-        if [ -f "${plugin_dir}/conf.d/dotsecenv.fish" ]; then
-            ln -sf "${plugin_dir}/conf.d/dotsecenv.fish" "${fish_conf_dir}/dotsecenv.fish"
+        if [ -f "${PLUGIN_DIR}/conf.d/dotsecenv.fish" ]; then
+            ln -sf "${PLUGIN_DIR}/conf.d/dotsecenv.fish" "${fish_conf_dir}/dotsecenv.fish"
             success "Fish conf.d linked"
         fi
     fi
@@ -535,10 +536,8 @@ install_shell_plugin() {
     for mgr in ${DETECTED_MANAGERS[@]+"${DETECTED_MANAGERS[@]}"}; do
         case "${mgr}" in
             ohmyzsh)
-                local omz_custom="${ZSH_CUSTOM:-${ZSH:-${HOME}/.oh-my-zsh}/custom}"
-                local omz_plugin_dir="${omz_custom}/plugins/dotsecenv"
-                if [ ! -d "${omz_plugin_dir}" ]; then
-                    ln -sf "${plugin_dir}" "${omz_plugin_dir}"
+                if [ ! -d "${OMZ_PLUGIN_LINK}" ]; then
+                    ln -sf "${PLUGIN_DIR}" "${OMZ_PLUGIN_LINK}"
                 fi
                 success "Oh My Zsh plugin linked"
                 instructions+=("${BOLD}Oh My Zsh:${RESET} Add ${BOLD}dotsecenv${RESET} to plugins=(...) in your .zshrc")
@@ -554,10 +553,8 @@ install_shell_plugin() {
                 instructions+=("  ${GITHUB_ORG}/plugin")
                 ;;
             ohmybash)
-                local omb_dir="${OSH:-${HOME}/.oh-my-bash}"
-                local omb_plugin_dir="${omb_dir}/custom/plugins/dotsecenv"
-                if [ ! -d "${omb_plugin_dir}" ]; then
-                    ln -sf "${plugin_dir}" "${omb_plugin_dir}"
+                if [ ! -d "${OMB_PLUGIN_LINK}" ]; then
+                    ln -sf "${PLUGIN_DIR}" "${OMB_PLUGIN_LINK}"
                 fi
                 success "Oh My Bash plugin linked"
                 instructions+=("${BOLD}Oh My Bash:${RESET} Add ${BOLD}dotsecenv${RESET} to plugins=(...) in your .bashrc")
@@ -577,9 +574,9 @@ install_shell_plugin() {
 
     # Source instructions for shells without a detected manager
     instructions+=("Add to your ${BOLD}.zshrc${RESET}:")
-    instructions+=("  source ${plugin_dir}/dotsecenv.plugin.zsh")
+    instructions+=("  source ${PLUGIN_DIR}/dotsecenv.plugin.zsh")
     instructions+=("Add to your ${BOLD}.bashrc${RESET}:")
-    instructions+=("  source ${plugin_dir}/dotsecenv.plugin.bash")
+    instructions+=("  source ${PLUGIN_DIR}/dotsecenv.plugin.bash")
 
     if [ "${#instructions[@]}" -gt 0 ]; then
         printf "\n"
@@ -597,13 +594,7 @@ install_tf_helper() {
     local tmp_dir="$1"
 
     info "Installing Terraform credentials helper..."
-
-    local tf_plugin_dir
-    if is_system_install; then
-        tf_plugin_dir="${SHARE_PREFIX}/terraform/plugins"
-    else
-        tf_plugin_dir="${HOME}/.terraform.d/plugins"
-    fi
+    resolve_component_dirs
     local helper_src="${tmp_dir}/contrib/terraform-credentials-dotsecenv"
 
     if [ ! -f "${helper_src}" ]; then
@@ -611,15 +602,15 @@ install_tf_helper() {
         return 0
     fi
 
-    if need_sudo "${tf_plugin_dir}" 2>/dev/null; then
-        maybe_sudo mkdir -p "${tf_plugin_dir}"
-        maybe_sudo install -m 755 "${helper_src}" "${tf_plugin_dir}/terraform-credentials-dotsecenv"
+    if need_sudo "${TF_PLUGIN_DIR}" 2>/dev/null; then
+        maybe_sudo mkdir -p "${TF_PLUGIN_DIR}"
+        maybe_sudo install -m 755 "${helper_src}" "${TF_PLUGIN_DIR}/terraform-credentials-dotsecenv"
     else
-        mkdir -p "${tf_plugin_dir}"
-        install -m 755 "${helper_src}" "${tf_plugin_dir}/terraform-credentials-dotsecenv"
+        mkdir -p "${TF_PLUGIN_DIR}"
+        install -m 755 "${helper_src}" "${TF_PLUGIN_DIR}/terraform-credentials-dotsecenv"
     fi
-    TF_HELPER_TARGET="${tf_plugin_dir}"
-    success "Terraform credentials helper installed to ${tf_plugin_dir}"
+    TF_HELPER_TARGET="${TF_PLUGIN_DIR}"
+    success "Terraform credentials helper installed to ${TF_PLUGIN_DIR}"
 
     printf "\n"
     printf "${BLUE}==>${RESET} Add the following to your ${BOLD}~/.terraformrc${RESET}:\n"
@@ -692,6 +683,138 @@ check_git_version_for_helper() {
     if [ "${major}" -lt 2 ] || { [ "${major}" -eq 2 ] && [ "${minor}" -lt 41 ]; }; then
         warn "git ${raw} predates 2.41, which is where oauth_refresh_token round-trips."
         warn "A stored token works fine. The OAuth workflow will loop back to the browser."
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Uninstall
+# ---------------------------------------------------------------------------
+REMOVED=0
+
+remove_path() {
+    if need_sudo "$(dirname "$1")"; then
+        maybe_sudo rm -rf "$1" || error "Could not remove $1"
+    else
+        rm -rf "$1" || error "Could not remove $1"
+    fi
+    success "Removed $1"
+    REMOVED=1
+}
+
+# deb, rpm and Arch packages of dotsecenv own some of the --system paths on Linux,
+# but nothing under HOME or /usr/local.
+is_packaged() {
+    case "$1" in "${HOME}"/*|/usr/local/*) return 1 ;; esac
+    dpkg -S "$1" >/dev/null 2>&1 || rpm -qf "$1" >/dev/null 2>&1 || pacman -Qo "$1" >/dev/null 2>&1
+}
+
+# The installer writes regular files. A symlink here is someone else's, such as
+# Homebrew's under /usr/local on an Intel Mac.
+remove_file() {
+    [ -e "$1" ] || [ -L "$1" ] || return 0
+    if [ -L "$1" ] || [ ! -f "$1" ] || is_packaged "$1"; then
+        warn "Kept $1: it is a symlink or belongs to a system package"
+        return 0
+    fi
+    remove_path "$1"
+}
+
+# remove_link LINK TARGET: remove LINK only if it points at TARGET.
+remove_link() {
+    [ "$(readlink "$1" 2>/dev/null)" = "$2" ] || return 0
+    remove_path "$1"
+}
+
+# True when DIR is a git clone with no changed, added or ignored files, local
+# commits or stashes, so that deleting it loses nothing.
+is_pristine_clone() {
+    local dir="$1" local_work
+    [ ! -L "${dir}" ] && [ -e "${dir}/.git" ] || return 1
+    # Git refuses to read a clone that root owns unless safe.directory allows it.
+    local git_clone=(git -c safe.directory='*' -C "${dir}")
+    local_work="$("${git_clone[@]}" status --porcelain --ignored \
+        && "${git_clone[@]}" log --oneline HEAD --branches --not --remotes \
+        && "${git_clone[@]}" stash list)" || return 1
+    [ -z "${local_work}" ]
+}
+
+uninstall_shell_plugin() {
+    remove_link "${HOME}/.config/fish/conf.d/dotsecenv.fish" "${PLUGIN_DIR}/conf.d/dotsecenv.fish"
+    remove_link "${OMZ_PLUGIN_LINK}" "${PLUGIN_DIR}"
+    remove_link "${OMB_PLUGIN_LINK}" "${PLUGIN_DIR}"
+
+    [ -d "${PLUGIN_DIR}" ] || return 0
+    if ! is_pristine_clone "${PLUGIN_DIR}"; then
+        warn "Kept ${PLUGIN_DIR}: it is not an unmodified clone made by this installer"
+        return 0
+    fi
+    remove_path "${PLUGIN_DIR}"
+    # The default vault lives in the parent directory: remove that only if empty.
+    local parent
+    parent="$(dirname "${PLUGIN_DIR}")"
+    if [ -z "$(ls -A "${parent}")" ]; then remove_path "${parent}"; fi
+}
+
+# Name the settings that break without the removed files. The installer only
+# printed them, so the user added them and the user removes them.
+warn_dangling_settings() {
+    local file
+    if [ ! -d "${PLUGIN_DIR}" ]; then
+        for file in "${ZDOTDIR:-${HOME}}/.zshrc" "${HOME}/.bashrc" "${HOME}/.bash_profile"; do
+            if grep -qsF "${PLUGIN_DIR}/" "${file}"; then
+                warn "${file} still sources the plugin from ${PLUGIN_DIR}; remove that line"
+            fi
+        done
+    fi
+    if grep -qsF "${GITHUB_ORG}/plugin" "${HOME}/.config/fish/fish_plugins" "${HOME}/.config/omf/bundle"; then
+        warn "Fisher or Oh My Fish still manages ${GITHUB_ORG}/plugin; remove it there if you no longer want it"
+    fi
+    if ! command -v git-credential-dotsecenv >/dev/null 2>&1 \
+        && [ -n "$(git config --global --get-all credential.helper '^dotsecenv$' 2>/dev/null)" ]; then
+        warn "git still uses the removed credential helper; run: git config --global --unset-all credential.helper '^dotsecenv\$'"
+    fi
+    if [ ! -e "${TF_PLUGIN_DIR}/terraform-credentials-dotsecenv" ] \
+        && grep -qsF 'credentials_helper "dotsecenv"' "${HOME}/.terraformrc"; then
+        warn "${HOME}/.terraformrc still names the dotsecenv credentials helper; remove that block if no other copy is installed"
+    fi
+}
+
+# Remove what an install with the same --system and --install-dir wrote. A
+# component turned off with --no-install-* stays.
+uninstall() {
+    resolve_install_dir
+    resolve_component_dirs
+
+    if [ "${INSTALL_SHELL_PLUGIN}" = "1" ]; then
+        uninstall_shell_plugin
+    fi
+    if [ "${INSTALL_COMPLETIONS}" = "1" ]; then
+        remove_file "${BASH_COMP_DIR}/dotsecenv"
+        remove_file "${ZSH_COMP_DIR}/_dotsecenv"
+        remove_file "${FISH_COMP_DIR}/dotsecenv.fish"
+    fi
+    if [ "${INSTALL_MAN_PAGES}" = "1" ]; then
+        local man_file
+        for man_file in "${MAN_DIR}"/dotsecenv.1 "${MAN_DIR}"/dotsecenv-*.1; do
+            remove_file "${man_file}"
+        done
+    fi
+    if [ "${INSTALL_TF_CREDENTIALS_HELPER}" = "1" ]; then
+        remove_file "${TF_PLUGIN_DIR}/terraform-credentials-dotsecenv"
+    fi
+    if [ "${INSTALL_GIT_CREDENTIALS_HELPER}" = "1" ]; then
+        remove_file "${INSTALL_DIR}/git-credential-dotsecenv"
+    fi
+    remove_file "${INSTALL_DIR}/dotsecenv"
+
+    warn_dangling_settings
+
+    if [ "${REMOVED}" -eq 1 ]; then
+        success "dotsecenv uninstalled. Your vaults and config are unchanged"
+    elif is_system_install; then
+        info "Nothing to remove: found no system-wide install"
+    else
+        info "Nothing to remove: found no install in your home directory. For a system-wide one, add --system"
     fi
 }
 
@@ -773,6 +896,8 @@ parse_args() {
                 VERIFY=1; shift ;;
             --no-verify)
                 VERIFY=0; shift ;;
+            --uninstall)
+                UNINSTALL=1; shift ;;
             -h|--help)
                 cat <<USAGE
 dotsecenv installer
@@ -793,6 +918,9 @@ Options:
                                      completions/man pages) instead of user home
   --[no-]verify                      Verify the GPG signature and checksum, and
                                      stop on any failure (default: yes)
+  --uninstall                        Remove what the installer wrote. Pass the same
+                                     --system or --install-dir as for the install.
+                                     Vaults and config stay
   -h, --help                         Show this help
 
 Environment variables:
@@ -816,6 +944,11 @@ main() {
     parse_args "$@"
 
     printf "${BOLD}dotsecenv installer${RESET}\n\n"
+
+    if [ "${UNINSTALL}" -eq 1 ]; then
+        uninstall
+        return
+    fi
 
     detect_os
     detect_arch
