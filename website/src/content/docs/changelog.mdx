@@ -7,18 +7,26 @@ All notable changes to dotsecenv are documented here. Each version includes chan
 
 ---
 
-## Upcoming
+## v0.15.2
 
-_Unreleased_
+_December 27, 2026_
+
+### Features
+
+- `install.sh --uninstall` removes what the installer wrote. Pass `--system` for a system-wide install. Vaults and config stay. (#646)
 
 ### Bug Fixes
 
+- `install.sh` finishes on macOS when no shell plugin manager is installed. It stopped before installing the Terraform and git credential helpers. (#645)
 - The website forces domutils 4.1.0+ through a pnpm override and moves to parse5 8.1.1 and postcss-selector-parser 6.1.6, clearing 8 security alerts, two of whose packages Dependabot could not update (#639)
 
 ### Other
 
 - The mind-the-diff guard reruns when the `do-not-mind-the-diff` label is added to or removed from a pull request (#634)
 - The mind-the-diff guard re-runs the merge gate's job for it when a title, description or label change gives the guard a different result (#636)
+- Pull requests declare their release note in the description, and the release PR collects the notes into the changelog (#642)
+- `.releasetools.yaml` says that the maintainer's machine signs the version tag that starts a release (#633)
+- Dependency updates: typescript-eslint 8.77.0, releasetools/actions 0.17.0 and refreshed website lock files (#641, #643, #616)
 
 ---
 
