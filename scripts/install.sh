@@ -530,8 +530,9 @@ install_shell_plugin() {
     fi
 
     # Additionally integrate with detected plugin managers
+    # The + form: bash 3.2 (macOS) rejects an empty array under `set -u`.
     local mgr
-    for mgr in "${DETECTED_MANAGERS[@]}"; do
+    for mgr in ${DETECTED_MANAGERS[@]+"${DETECTED_MANAGERS[@]}"}; do
         case "${mgr}" in
             ohmyzsh)
                 local omz_custom="${ZSH_CUSTOM:-${ZSH:-${HOME}/.oh-my-zsh}/custom}"
