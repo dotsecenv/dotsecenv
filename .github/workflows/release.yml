@@ -771,7 +771,7 @@ jobs:
 
       - name: Publish packages source + tag the satellite
         id: publish_packages
-        uses: releasetools/actions/signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
+        uses: releasetools/actions/signed-push@67debbf80f8eed510d854743805e252a910e42df  # v0.17.0
         with:
           source-dir: packages
           target-repo: dotsecenv/packages
@@ -924,7 +924,7 @@ jobs:
           repositories: plugin
 
       - name: Publish plugin source + tag the satellite
-        uses: releasetools/actions/signed-push@79341b307186c331cd452d380358be4cdcf8756e  # v0.14.0
+        uses: releasetools/actions/signed-push@67debbf80f8eed510d854743805e252a910e42df  # v0.17.0
         id: push
         with:
           source-dir: plugin

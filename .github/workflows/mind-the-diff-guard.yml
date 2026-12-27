@@ -39,7 +39,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: releasetools/actions/mind-the-diff-guard@5674401a7c795c6fa7b1d75cb45a4a804db1b195  # v0.16.0
+      - uses: releasetools/actions/mind-the-diff-guard@67debbf80f8eed510d854743805e252a910e42df  # v0.17.0
 
       - name: Re-run the merge gate's job when its result is stale
         if: ${{ always() && contains(fromJSON('["edited", "labeled", "unlabeled"]'), github.event.action) }}
