@@ -40,11 +40,11 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(supports-color@9.4.0))
       '@fontsource/inter':
-        specifier: ^5.3.0
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/jetbrains-mono':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       eslint:
         specifier: ^10.10.0
         version: 10.17.0(supports-color@9.4.0)
@@ -423,11 +423,11 @@ packages:
   '@expressive-code/plugin-text-markers@0.44.4':
     resolution: {integrity: sha512-cfjqsNh4oYikxFeylXKhZ0BxvrwIIztu+g5JFFObYMO3YTmHwv66DrHCh91wTgTGz0q4+Tj/iTIYkngqCpX0Cg==}
 
-  '@fontsource/inter@5.3.2':
-    resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+  '@fontsource/inter@6.0.0':
+    resolution: {integrity: sha512-Czbu4oqh7nsu/uczFIfuTZue8ErqDNBOeIAb88RxiXkmVIEI2SHxWH/aIMO0XXqKx8FNDvLBAoA6pEgJjMILDw==}
 
-  '@fontsource/jetbrains-mono@5.3.1':
-    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
+  '@fontsource/jetbrains-mono@6.0.0':
+    resolution: {integrity: sha512-S4DbTHiYD4Vt6i84EbC9TJPpk2WdanSxkNYrMvNhV0HW/mR3MWftWpsMNe2/7zwutbDrcsRuOfsl5ZSgnE/Olw==}
 
   '@gar/promise-retry@1.0.3':
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
@@ -3193,9 +3193,9 @@ snapshots:
     dependencies:
       '@expressive-code/core': 0.44.4
 
-  '@fontsource/inter@5.3.2': {}
+  '@fontsource/inter@6.0.0': {}
 
-  '@fontsource/jetbrains-mono@5.3.1': {}
+  '@fontsource/jetbrains-mono@6.0.0': {}
 
   '@gar/promise-retry@1.0.3': {}
 
