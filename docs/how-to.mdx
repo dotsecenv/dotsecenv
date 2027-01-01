@@ -318,27 +318,34 @@ Work with secrets from different vaults.
 
 ### Configure multiple vaults
 
+List vault paths in `~/.config/dotsecenv/config`. Each entry is a path; dotsecenv has no vault names.
+
 ```yaml
 # ~/.config/dotsecenv/config
 vault:
-  - name: personal
-    path: ~/.config/dotsecenv/vault
-  - name: work
-    path: ~/work/secrets/vault
+  - ~/.config/dotsecenv/vault
+  - ~/work/secrets/vault
 ```
 
-### Access by name
+To create the config with specific vaults in one pass, pass `-v` once per vault. Create a fresh file this way; `init config` refuses to overwrite an existing one, and it never merges into one.
 
 ```bash
-dotsecenv secret get -v personal DATABASE_PASSWORD
-dotsecenv secret get -v work CORP_API_KEY
+dotsecenv init config -v ~/.config/dotsecenv/vault -v ~/work/secrets/vault
 ```
+
+To add a vault to an existing config, edit the `vault` list by hand and restart your shell so the change takes effect.
 
 ### Access by index
 
 ```bash
-dotsecenv secret get -v 1 DATABASE_PASSWORD  # personal (1-based)
-dotsecenv secret get -v 2 CORP_API_KEY       # work
+dotsecenv secret get -v 1 DATABASE_PASSWORD  # first configured vault (1-based)
+dotsecenv secret get -v 2 CORP_API_KEY       # second configured vault
+```
+
+### Access by path
+
+```bash
+dotsecenv secret get -v ~/work/secrets/vault CORP_API_KEY
 ```
 
 ---

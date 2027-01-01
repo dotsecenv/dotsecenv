@@ -390,6 +390,20 @@ dotsecenv secret get [SECRET] [flags]
 
 Get mode returns the value from the first configured vault that holds the secret, skipping any vault where it was forgotten.
 
+**When a get fails:**
+
+`secret get` separates a missing secret from a secret you cannot open. A vault error means the key was not found; an access-denied or GPG error means it exists but was not returned.
+
+| Situation | Exit code |
+|-----------|-----------|
+| No configured vault holds the key, or every holder deleted it | `3` (vault error) |
+| The `-v` path does not exist | `3` (vault error) |
+| `-v INDEX` is negative or past the last configured vault | `1` (general error) |
+| The key exists and your identity is not in its `available_to` list | `8` (access denied) |
+| The GPG key is locked, the passphrase is wrong, or pinentry was needed but `--no-pinentry` was set | `4` (GPG error) |
+
+A value that fails signature or hash verification returns `6` instead; that means the vault entry was altered, not that the key is missing.
+
 <Note title="Available in v0.4.3+">
   List mode (calling `secret get` with no SECRET argument) was added in v0.4.3. The `--json` flag was added in v0.4.8.
 </Note>
@@ -545,6 +559,14 @@ Keys are case-insensitive and normalized when stored:
 A namespace takes lowercase letters, digits, and underscores; a key name takes uppercase letters, digits, underscores, and dots. Neither may be purely numeric or all underscores, a namespace cannot start or end with an underscore, a key name cannot end with an underscore or start or end with a dot, and neither may carry three underscores or two dots in a row. See [Key Naming Rules](/concepts/architecture#key-naming-rules).
 
 The secret value is read from stdin. Use `-v` to specify which vault to store the secret in.
+
+**Reading the value:**
+
+When stdin is not a terminal, the whole stream is read and trailing newlines are stripped, so `echo` and `cat` both work without adding one. Inner newlines, surrounding spaces, and carriage returns are kept. An empty result is rejected. `--no-pinentry` does not change how the value is read; it only affects the GPG prompts during the store.
+
+**First store into an empty vault:**
+
+A vault must exist before you can store into it; a missing vault file fails with a vault error telling you to run `init vault`. Store does not require `login --vault` first: if your identity is not already in the target vault, `secret store` adds it and prints a warning naming the vault. The secret is then encrypted to that identity, and the new entry's `available_to` starts as just yours.
 
 **Examples:**
 
