@@ -323,21 +323,21 @@ DOTSECENV_CONFIG=/path/to/config dotsecenv secret get KEY
 
 ## Multi-Vault Support
 
-dotsecenv can work with multiple vaults:
+dotsecenv can work with multiple vaults. List their paths in the config, in resolution order:
 
 ```yaml
 vault:
-  - name: personal
-    path: ~/.config/dotsecenv/vault
-  - name: work
-    path: ~/work/secrets/vault
+  - ~/.config/dotsecenv/vault
+  - ~/work/secrets/vault
 ```
 
-Access by name or index:
+Each entry is a path. dotsecenv does not name vaults, and a mapping entry (`- name: ...` with `- path: ...`) is rejected when the config loads.
+
+Reference a vault by its 1-based index in that list, or by its path:
 
 ```bash
-dotsecenv secret get -v personal DATABASE_PASSWORD
-dotsecenv secret get -v 2 API_KEY  # Index is 1-based
+dotsecenv secret get -v 2 API_KEY                      # second configured vault
+dotsecenv secret get -v ~/work/secrets/vault API_KEY  # by path
 ```
 
 ---
